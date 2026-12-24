@@ -496,3 +496,4 @@ std::string Overlays::browseForSave(void) {
 
 	return browseForFile(extensionList, true, false);
 }
+void fatGetVolumeLabel(const char *, char *label) { label[0] = 0; }

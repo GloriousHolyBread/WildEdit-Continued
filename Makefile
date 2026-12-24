@@ -26,7 +26,7 @@ include $(DEVKITARM)/ds_rules
 all: checkarm9 $(TARGET).nds
 
 skip-graphics	:	checkarm9 $(NITRO_FILES) arm9/$(TARGET).elf
-	ndstool	-c $(TARGET).nds -9 arm9/$(TARGET).elf \
+	ndstool	-c $(TARGET).nds -7 $(DEVKITPRO)/calico/bin/ds7_maine.elf -9 arm9/$(TARGET).elf \
 	-b1 icon.bmp "$(GAME_TITLE);$(GAME_SUBTITLE1)" $(_ADDFILES) \
 	-z 80040000 -u 00030004 -a 00000138
 
@@ -36,7 +36,7 @@ checkarm9:
 
 #---------------------------------------------------------------------------------
 $(TARGET).nds	: graphics $(NITRO_FILES) arm9/$(TARGET).elf
-	ndstool	-c $(TARGET).nds -9 arm9/$(TARGET).elf \
+	ndstool	-c $(TARGET).nds -7 $(DEVKITPRO)/calico/bin/ds7_maine.elf -9 arm9/$(TARGET).elf \
 	-b1 icon.bmp "$(GAME_TITLE);$(GAME_SUBTITLE1)" $(_ADDFILES) \
 	-z 80040000 -u 00030004 -a 00000138
 

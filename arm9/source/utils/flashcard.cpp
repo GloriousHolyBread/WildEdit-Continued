@@ -1,3 +1,4 @@
+#include <unistd.h>
 #include <fat.h>
 #include <nds.h>
 #include <stdio.h>
