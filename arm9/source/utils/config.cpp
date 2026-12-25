@@ -101,7 +101,7 @@ Config::Config() {
 /* Write to config if changesMade. */
 void Config::save() {
 	if (this->changesMade) {
-		FILE *file = fopen(sdFound() ? "sd:/_nds/LeafEdit/Settings.json" : "fat:/_nds/LeafEdit/Settings.json", "w");
+		FILE *file = fopen(sdFound() ? "sd:/_nds/WildEdit/Settings.json" : "fat:/_nds/WildEdit/Settings.json", "w");
 
 		/* Set values. */
 		this->setInt("Language", this->language());
