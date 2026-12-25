@@ -459,7 +459,7 @@ void printTextTinted(const std::u16string &text, TextColor palette, int xPos, in
 		}
 
 		int t = getCharIndex(text[c]);
-		Image image = { tileWidth, tileHeight, {}, {}, 0 };
+		Image image = { tileWidth, tileHeight, std::vector<u8>(tileSize * 4), {}, 0 };
 
 		for(int i=0;i<tileSize;i++) {
 			image.bitmap[(i*4)]   = (fontTiles[i+(t*tileSize)]>>6 & 3);
@@ -531,7 +531,7 @@ void printTextTintedScaled(const std::u16string &text, float scaleX, float scale
 		}
 
 		int t = getCharIndex(text[c]);
-		Image image = { tileWidth, tileHeight, {}, {}, 0 };
+		Image image = { tileWidth, tileHeight, std::vector<u8>(tileSize * 4), {}, 0 };
 		for(int i=0;i<tileSize;i++) {
 			image.bitmap[(i*4)]   = (fontTiles[i+(t*tileSize)]>>6 & 3);
 			image.bitmap[(i*4)+1] = (fontTiles[i+(t*tileSize)]>>4 & 3);
