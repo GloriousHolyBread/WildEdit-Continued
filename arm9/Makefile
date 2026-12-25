@@ -5,12 +5,8 @@ ifeq ($(strip $(DEVKITARM)),)
 $(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>devkitARM")
 endif
 
-# If on a tagged commit, use the tag instead of the commit
-ifneq ($(shell echo $(shell git tag -l --points-at HEAD) | head -c 1),)
-GIT_VER := $(shell git tag -l --points-at HEAD)
-else
-GIT_VER := $(shell git describe --abbrev=0 --tags)-$(shell git rev-parse --short HEAD)
-endif
+# Tag if there is one, otherwise the commit hash; "-dirty" means uncommitted changes
+GIT_VER := $(shell git describe --tags --always --dirty)
 
 include $(DEVKITARM)/ds_rules
 
