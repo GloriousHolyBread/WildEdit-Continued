@@ -80,11 +80,8 @@ const std::string keys[] = {
 };
 
 void Colors::load(void) {
-	u16 palette[sizeof(defaultPalette)];
-	tonccpy(palette, defaultPalette, sizeof(palette));
-
-	tonccpy(BG_PALETTE, palette, sizeof(palette));
-	tonccpy(BG_PALETTE_SUB, palette, sizeof(palette));
-	tonccpy(BG_PALETTE + 0xE0, itemPalette.data(), itemPalette.size());
-	tonccpy(BG_PALETTE_SUB + 0xE0, itemPalette.data(), itemPalette.size());
+	tonccpy(BG_PALETTE, defaultPalette, sizeof(defaultPalette));
+	tonccpy(BG_PALETTE_SUB, defaultPalette, sizeof(defaultPalette));
+	tonccpy(BG_PALETTE + 0xE0, itemPalette.data(), itemPalette.size() * sizeof(u16));
+	tonccpy(BG_PALETTE_SUB + 0xE0, itemPalette.data(), itemPalette.size() * sizeof(u16));
 }
