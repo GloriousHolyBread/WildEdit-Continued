@@ -75,6 +75,8 @@ int Gui::keyboardSpriteID, Gui::pointerID, Gui::saveID;
 void Gui::initSprites(void) {
 	keyboardSpriteID = initSprite(false, SpriteSize_32x32);
 	prepareSprite(keyboardSpriteID, false, 0, 0, 0);
+	fillSpriteColor(keyboardSpriteID, false, 0);
+	setSpriteVisibility(keyboardSpriteID, false, false);
 
 	pointerID = initSprite(false, SpriteSize_32x32);
 	prepareSprite(pointerID, false, 0, 0, 0);
