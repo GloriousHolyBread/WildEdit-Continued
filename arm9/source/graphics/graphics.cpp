@@ -44,7 +44,7 @@ int bg3Main, bg2Main, bg3Sub, bg2Sub, bg1Sub;
 int getCharIndex(char16_t c) {
 	/* Try a binary search. */
 	int left = 0;
-	int right = fontMap.size();
+	int right = (int)fontMap.size() - 1;
 
 	while(left <= right) {
 		int mid = left + ((right - left) / 2);
@@ -169,7 +169,7 @@ void loadFont(void) {
 					for(int i=firstChar;i<=lastChar;i++) {
 						u16 tile;
 						fread(&tile, 2, 1, font);
-						fontMap[tile] = i;
+						if (tile < fontMap.size()) fontMap[tile] = i; // 0xFFFF means there is no picture for the character.
 					}
 					break;
 

@@ -1309,9 +1309,7 @@ int Input::getInt2(std::string Text, int currentValue, bool showPointer, bool re
 
 /* Returns -1 if nothing entered. */
 int Input::getInt(std::string Text, unsigned max, int currentValue, bool showPointer, bool redrawScreen) {
-	char str[4];
-	__itoa(max, str, 10);
-	unsigned maxLength = strlen(str);
+	const unsigned maxLength = std::min<unsigned>(std::to_string(max).size(), 9); // 9 digits always fit into an int.
 
 	Gui::showPointer(false);
 	updateOam();

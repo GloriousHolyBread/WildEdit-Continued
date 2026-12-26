@@ -55,7 +55,7 @@ u8 ItemManager::getColor(ItemType item) {
 			return 0xF8; // Currently not in core for WW? Research.
 
 		case ItemType::Shell:
-			return 19;
+			return 0xF4;
 
 		case ItemType::Fruit:
 			return 0xF9; // Currently not in core for WW? Research.
