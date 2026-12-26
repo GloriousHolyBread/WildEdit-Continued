@@ -256,13 +256,15 @@ void drawImageScaled(int x, int y, float scaleX, float scaleY, const Image &imag
 		copyPalette(image, top, paletteOffset);
 		u8 *dst = gfxPointer(top, layer);
 		u16 *pal = (top ? BG_PALETTE : BG_PALETTE_SUB);
-		u8 buffer[(int)(image.width*scaleX)];
+		const int width = image.width*scaleX; // Whole pixels, so the buffer always fits.
+		if (width < 1) return;
+		u8 buffer[width];
 		for(int i=0;i<(image.height*scaleY);i++) {
-			for(int j=0;j<(image.width*scaleX);j++) {
+			for(int j=0;j<width;j++) {
 				buffer[j] = image.bitmap[(((int)(i/scaleY))*image.width)+(j/scaleX)];
 			}
 
-			imgcpy(dst+(y+i)*256+x, buffer, pal, (int)(image.width*scaleX), paletteOffset);
+			imgcpy(dst+(y+i)*256+x, buffer, pal, width, paletteOffset);
 		}
 	}
 }
@@ -324,7 +326,7 @@ int initSprite(bool top, SpriteSize spriteSize, int id, int rotationIndex) {
 }
 
 void fillSpriteColor(int id, bool top, u16 color) {
-	int size = 0;
+	int size = 0; // In pixels, toncset16 counts halfwords.
 
 	switch(sprites(top)[id].size) {
 		default:
@@ -332,11 +334,11 @@ void fillSpriteColor(int id, bool top, u16 color) {
 			break;
 
 		case SpriteSize_16x16:
-			size = 16*16*2;
+			size = 16*16;
 			break;
 
 		case SpriteSize_32x32:
-			size = 32*32*2;
+			size = 32*32;
 			break;
 	}
 

@@ -45,6 +45,8 @@ bool touching(touchPosition touch, Structs::ButtonPos button) {
 }
 
 int main(int argc, char **argv) {
+	if (isDSiMode()) setCpuClock(true); // Run the ARM9 at 134 MHz instead of 67 MHz.
+
 	initGraphics();
 	keysSetRepeat(25,5);
 	sysSetCardOwner(BUS_OWNER_ARM9); // Give ARM9 access to Slot-1 (for dumping/injecting saves).
