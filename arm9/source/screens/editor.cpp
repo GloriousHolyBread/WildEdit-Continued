@@ -95,7 +95,7 @@ void Editor::Saving() {
 		return;
 	}
 
-	if (!Msg::promptMsg(Lang::get(loadedFromCart ? "SAVE_CONFIRM_CARD" : "SAVE_CONFIRM"))) return;
+	if (!Msg::promptList(Lang::get(loadedFromCart ? "SAVE_CONFIRM_CARD" : "SAVE_CONFIRM"), CoreUtils::listChanges())) return;
 
 	Msg::DisplayMsg(Lang::get("SAVING"));
 	const CoreUtils::SaveResult result = CoreUtils::saveChanges();
@@ -147,6 +147,8 @@ void Editor::Logic(u16 hDown, touchPosition touch) {
 		if (updatePointer) Gui::pointerUpdate(mainButtons[this->Selection].x + 60, mainButtons[this->Selection].y + 12);
 
 		if (hDown & KEY_B) {
+			if (CoreUtils::hasChanges() && !Msg::promptMsg(Lang::get("LEAVE_WITHOUT_SAVING"))) return;
+
 			/* Hide save icon. */
 			setSpriteVisibility(Gui::saveID, false, false);
 			Gui::showPointer(false);

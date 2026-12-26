@@ -31,6 +31,7 @@
 #include "lang.hpp"
 #include "msg.hpp"
 #include "Sav.hpp"
+#include "saveDiff.hpp"
 #include "saveUtils.hpp"
 #include "screenCommon.hpp"
 
@@ -107,6 +108,12 @@ static bool fileMatches(const std::string &path, const u8 *data, u32 size) {
 /* Compare with the data as it was loaded or last saved. */
 bool CoreUtils::hasChanges() {
 	return save && originalData && memcmp(originalData.get(), save->savePointer(), save->getLength()) != 0;
+}
+
+/* Describe all changes since loading or the last save, one per line. */
+std::vector<std::string> CoreUtils::listChanges() {
+	if (!hasChanges()) return { };
+	return SaveDiff::list(originalData.get(), *save);
 }
 
 CoreUtils::SaveResult CoreUtils::saveChanges() {

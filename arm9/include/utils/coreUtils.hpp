@@ -31,12 +31,14 @@
 #include "PatternImage.hpp"
 #include <nds.h>
 #include <string>
+#include <vector>
 
 namespace CoreUtils {
 	bool loadSave(const std::string saveFile);
 	enum class SaveResult { Saved, NoChanges, OpenFailed, WriteFailed, VerifyFailed, CardFailed };
 
 	bool hasChanges();
+	std::vector<std::string> listChanges();
 	SaveResult saveChanges();
 	bool createBackup();
 

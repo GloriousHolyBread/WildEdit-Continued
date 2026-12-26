@@ -28,6 +28,7 @@
 #include "gui.hpp"
 #include "lang.hpp"
 #include "msg.hpp"
+#include <algorithm>
 
 void Msg::DisplayWarnMsg(std::string Text) {
 	/* Clearing Layer 2 first, so we can draw perfectly fine on this Layer. */
@@ -90,6 +91,54 @@ bool Msg::promptMsg(std::string promptMsg) {
 		if (keysDown() & KEY_B) {
 			result = false;
 			doAction = false;
+		}
+	}
+
+	Gui::DrawScreen();
+	return result;
+}
+
+#define LINES_PER_PAGE 9
+
+/* Display a scrollable list as a prompt. A confirms, B cancels. */
+bool Msg::promptList(const std::string &title, const std::vector<std::string> &lines) {
+	const int maxScroll = std::max(0, (int)lines.size() - LINES_PER_PAGE);
+	int scroll = 0;
+	bool redraw = true, result = false;
+
+	Gui::clearScreen(false, true);
+
+	while(1) {
+		if (redraw) {
+			Gui::clearScreen(true, true);
+			printTextCentered(title, 0, 2, true, true);
+
+			for (int i = 0; i < LINES_PER_PAGE && scroll + i < (int)lines.size(); i++) {
+				printTextMaxW(lines[scroll + i], 246, 1, 4, 24 + i * 16, true, true);
+			}
+
+			printTextCentered(Lang::get(maxScroll > 0 ? "LIST_SCROLL_CONFIRM" : "A_CONFIRM_B_CANCEL"), 0, 175, true, true);
+			redraw = false;
+		}
+
+		swiWaitForVBlank();
+		scanKeys();
+		const u32 pressed = keysDown(), held = keysDownRepeat();
+
+		if (pressed & KEY_A) {
+			result = true;
+			break;
+		}
+
+		if (pressed & KEY_B) break;
+
+		if ((held & KEY_DOWN) && scroll < maxScroll) {
+			scroll++;
+			redraw = true;
+
+		} else if ((held & KEY_UP) && scroll > 0) {
+			scroll--;
+			redraw = true;
 		}
 	}
 

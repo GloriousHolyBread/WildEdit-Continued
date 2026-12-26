@@ -29,12 +29,15 @@
 
 #include "graphics.hpp"
 #include "screen.hpp"
+#include <string>
+#include <vector>
 
 namespace Msg {
 	void DisplayWarnMsg(std::string Text);
 	void DisplayMsg(std::string Text);
 	void DisplayWaitMsg(std::string waitMsg);
 	bool promptMsg(std::string promptMsg);
+	bool promptList(const std::string &title, const std::vector<std::string> &lines);
 	void notImplemented();
 };
 
