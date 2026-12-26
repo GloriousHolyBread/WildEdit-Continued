@@ -53,10 +53,12 @@ private:
 
 	/* Main Logics. */
 	void MainLogic(u16 hDown, touchPosition touch);
+	void AcreLogic(u16 hDown);
 	void TempLogic(u16 hDown, touchPosition touch);
 
 	/* Mostly selection stuff. */
 	int Mode = 0;
+	bool pickAcre = true; // true: Pick an acre on the top screen, false: Edit its tiles on the bottom screen.
 	int selection = 0;
 	int selectionMode = 0;
 	int currentPosX = 0;
@@ -76,6 +78,8 @@ private:
 	void convertToPosition();
 	void convertToSelection();
 	void updateAcreImage();
+	void moveToAcre(int acre);
+	void openTempItem();
 	void DrawInformation() const;
 	void injectTo(int MapSlot);
 

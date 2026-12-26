@@ -28,6 +28,7 @@
 #define _WILDEDIT_ACRES_EDITOR_HPP
 
 #include "Acre.hpp"
+#include "acreInfo.hpp"
 #include "screenCommon.hpp"
 #include "structs.hpp"
 #include "Town.hpp"
@@ -45,21 +46,41 @@ private:
 	std::unique_ptr<Acre> acres[36];
 
 	int saveAcres[36] = { 0 };
-	int previewAcre = 0;
+	mutable Image images[AcreInfo::Amount]; // Acre images, loaded when first needed.
 
 	/* Draw stuff. */
-	void DrawTop(void) const; // Draw Acre Image Selection.
-	void DrawAcres() const; // Draw the Acres from the bottom screen.
+	void DrawPage(void) const; // Draw the visible acres of the browser.
+	void DrawTop(void) const; // Draw the browser's text and cursor.
+	const Image &acreImage(int id) const;
 
 	/* Selection stuff. */
 	int Selection = 0; // Selected Acre.
 	u8 selectedAcre = 0; // Acre ID.
+	u8 previousAcre = 0; // Acre ID to go back to when leaving the browser with B.
+
+	/* Browser stuff. */
+	bool browsing = false; // true: The top screen has control, false: The bottom screen.
+	bool listView = false; // true: 2 columns with names, false: Grid.
+	AcreInfo::Filter filter = AcreInfo::All;
+	std::vector<int> shown = AcreInfo::list(AcreInfo::All); // Acre IDs matching the filter.
+	int scroll = 0; // First visible row.
+
+	int columns() const { return this->listView ? 2 : 6; }
+	int shownIndex() const; // Position of the selected acre in the shown ones.
+	bool scrollToSelected();
+	void selectAcre(u8 id);
+	void setFilter(AcreInfo::Filter newFilter);
+	void setBrowsing(bool enable);
+	void moveSelection(int amount);
+
+	void MapLogic(u16 hDown, touchPosition touch);
+	void BrowseLogic(u16 hDown, touchPosition touch);
+	bool touchMap(touchPosition touch);
 
 	/* Update stuff. */
-	void updateTop(); // Update the Top Screen.
+	void updateTop(bool page); // Update the Top Screen, page: Redraw the acres too.
 
 	void reloadSaveAcre(int acre);
-	void reloadTopAcre();
 
 	const std::vector<Structs::ButtonPos> MapPos = {
 		{ 32, 0, 32, 32 },

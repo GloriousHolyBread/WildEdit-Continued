@@ -24,6 +24,7 @@
 *         reasonable ways as different from the original version.
 */
 
+#include "acreInfo.hpp"
 #include "msg.hpp"
 #include "graphicManagement.hpp"
 #include "itemManager.hpp"
@@ -46,7 +47,7 @@ TownMapEditor::TownMapEditor(std::unique_ptr<Town> &refTown) : town(refTown) {
 	for (int i = 0; i < 16; i++) {
 		this->topAcres[i] = maxSpriteMain + i;
 		initSprite(true, SpriteSize_32x32, this->topAcres[i]);
-		prepareSprite(this->topAcres[i], true, TopPos[i].x, TopPos[i].y, 1);
+		prepareSprite(this->topAcres[i], true, TopPos[i].x, TopPos[i].y, 3); // Behind the text layer, so the outline is visible.
 		setSpriteVisibility(this->topAcres[i], true, true);
 		fillSpriteImage(this->topAcres[i], true, 32, 0, 0, loadImage("/graphics/acres/" + std::to_string(this->townAcres[this->SelectionToAcre(i)]->id()) + ".gfx"));
 	}
@@ -76,7 +77,8 @@ void TownMapEditor::Draw(void) const {
 void TownMapEditor::Logic(u16 hDown, touchPosition touch) {
 	switch(this->Mode) {
 		case 0:
-			this->MainLogic(hDown, touch);
+			if (this->pickAcre) this->AcreLogic(hDown);
+			else this->MainLogic(hDown, touch);
 			break;
 
 		case 1:
@@ -103,21 +105,31 @@ void TownMapEditor::DrawGrid(void) const {
 
 /* Draw the current position / Selector / Cursor. */
 void TownMapEditor::DrawPosition(void) const {
+	if (this->pickAcre) return; // No tile is being edited.
+
 	drawOutline(10 + (this->currentPosX*10), 15 + (this->currentPosY*10), 10, 10, LIGHT_GRAY, false, true);
 }
 
 /* Draw the information such as Item Name, Position. */
 void TownMapEditor::DrawInformation() const {
-	int x;
-	if (this->currentAcre < 4)	x = this->currentAcre;
-	else if (this->currentAcre > 3 && this->currentAcre < 8) x = this->currentAcre - 4;
-	else if (this->currentAcre > 7 && this->currentAcre < 12) x = this->currentAcre - 8;
-	else	x = this->currentAcre - 12;
-	drawOutline(10 + (x*32), 30 + (this->currentAcre/4*32), 32, 32, BLACK, true, true);
+	const int column = this->currentAcre % 4, row = this->currentAcre / 4;
+
+	/* Red outline around the current acre. */
+	drawOutline(10 + (column*32), 30 + (row*32), 32, 32, RED, true, true);
+	drawOutline(11 + (column*32), 31 + (row*32), 30, 30, RED, true, true);
 
 	/* Display Informations. */
-	printText(Lang::get("CURRENT_POSITION") + "\n" + std::to_string(this->PositionX) + " | " + std::to_string(this->PositionY), 150, 40, true, true);
-	printText(Lang::get("CURRENT_ITEM") + "\n" + ItemUtils::getName(this->MapItems[this->MapSelection]->id()), 150, 70, true, true);
+	if (this->pickAcre) {
+		printText(Lang::get("CURRENT_ACRE") + "\n" + std::to_string(column + 1) + " | " + std::to_string(row + 1), 150, 30, true, true);
+		printTextMaxW(AcreInfo::name(this->townAcres[this->SelectionToAcre(this->currentAcre)]->id()), 104, 1, 150, 62, true, true);
+		printText(Lang::get("TOWN_MAP_ACRE_HINT"), 150, 94, true, true);
+
+	} else {
+		printText(Lang::get("CURRENT_POSITION") + "\n" + std::to_string(this->PositionX) + " | " + std::to_string(this->PositionY), 150, 14, true, true);
+		printText(Lang::get("CURRENT_ITEM"), 150, 46, true, true);
+		printTextMaxW(ItemUtils::getName(this->MapItems[this->MapSelection]->id()), 104, 1, 150, 62, true, true);
+		printText(Lang::get("TOWN_MAP_TILE_HINT"), 150, 94, true, true);
+	}
 }
 
 /* Update the Top Screen. */
@@ -291,9 +303,31 @@ void TownMapEditor::injectTo(int MapSlot) {
 	}
 }
 
-/* Main Screen logic. */
-void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
-	u16 held = keysDownRepeat();
+/* Show another acre on the bottom screen. */
+void TownMapEditor::moveToAcre(int acre) {
+	this->currentAcre = acre;
+	this->convertToSelection();
+	this->convertToPosition();
+	this->updateAcreImage();
+	this->updateBottomGrid();
+	this->updateTopGrid();
+}
+
+/* Open the Temp Item screen. */
+void TownMapEditor::openTempItem() {
+	for (int i = 0; i < 16; i++) {
+		setSpriteVisibility(this->topAcres[i], true, false);
+	}
+
+	this->Mode = 1;
+	Gui::DrawScreen();
+	Gui::showPointer(true);
+	updatePointer = true;
+}
+
+/* Pick an acre on the top screen, the bottom screen previews it. */
+void TownMapEditor::AcreLogic(u16 hDown) {
+	const u16 held = keysDownRepeat();
 
 	if (hDown & KEY_B) {
 		Gui::screenBack();
@@ -303,16 +337,44 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 		return;
 	}
 
+	if (hDown & KEY_X) {
+		this->openTempItem();
+		return;
+	}
+
+	/* Move the control to the bottom screen. */
+	if (hDown & KEY_A) {
+		this->pickAcre = false;
+		this->updateBottomGrid();
+		this->updateTopGrid();
+		return;
+	}
+
+	int column = this->currentAcre % 4, row = this->currentAcre / 4;
+	if ((held & KEY_RIGHT) && column < 3) column++;
+	if ((held & KEY_LEFT) && column > 0) column--;
+	if ((held & KEY_DOWN) && row < 3) row++;
+	if ((held & KEY_UP) && row > 0) row--;
+
+	if (row * 4 + column != this->currentAcre) this->moveToAcre(row * 4 + column);
+}
+
+/* Tile editing logic. */
+void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
+	u16 held = keysDownRepeat();
+
+	/* Go back to picking an acre on the top screen. */
+	if (hDown & KEY_B) {
+		this->pickAcre = true;
+		this->updateBottomGrid();
+		this->updateTopGrid();
+		return;
+	}
+
 	/* Pressing X for now leads to the Temp Item Screen. */
 	if (hDown & KEY_X) {
-		for (int i = 0; i < 16; i++) {
-			setSpriteVisibility(this->topAcres[i], true, false);
-		}
-
-		this->Mode = 1;
-		Gui::DrawScreen();
-		Gui::showPointer(true);
-		updatePointer = true;
+		this->openTempItem();
+		return;
 	}
 
 	if ((hDown & KEY_A) && Msg::checkEditing()) {
