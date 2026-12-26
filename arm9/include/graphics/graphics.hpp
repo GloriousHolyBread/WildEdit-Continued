@@ -28,6 +28,7 @@
 #define _WILDEDIT_GRAPHICS_HPP
 
 #include "colors.hpp"
+#include <functional>
 #include <nds.h>
 #include <string>
 #include <vector>
@@ -129,6 +130,36 @@ void drawImageSegment(int x, int y, int w, int h, const Image &image, int xOffse
 	bool layer is whether to draw on layer 3 (false) or layer 2 (true).
 */
 void drawImageSegmentDMA(int x, int y, int w, int h, const Image &image, int xOffset, int yOffset, bool top, bool layer);
+
+/*
+	Draws without blinking. Everything is drawn to a hidden copy first and then shown at once.
+	Layers that aren't drawn to stay the same. Can be used inside of another drawSmooth.
+	Don't wait for keys inside of it, nothing is visible until it's done.
+	const std::function<void()> &draw is what draws the new content.
+*/
+void drawSmooth(const std::function<void()> &draw);
+
+/*
+	Redraws the whole layer 2 (texts) of a screen without blinking.
+	bool top is whether to redraw the top or bottom screen.
+	const std::function<void()> &draw draws the new content, the layer is empty when it's called.
+*/
+void redrawLayer(bool top, const std::function<void()> &draw);
+
+/*
+	Get the pixels of a layer, 256 per line. Use toncset / tonccpy to write to them.
+	Always get it again before drawing, because it's different inside of drawSmooth.
+	bool top is whether to get the top or bottom screen.
+	bool layer is whether to get layer 3 (false) or layer 2 (true).
+	bool overwrite is whether all pixels are going to be replaced.
+*/
+u8 *gfxPointer(bool top, bool layer, bool overwrite = false);
+
+/*
+	Get the background colors of a screen, use this instead of BG_PALETTE for drawing.
+	bool top is whether to get the top or bottom screen.
+*/
+u16 *palettePointer(bool top);
 
 /*
 	Draws a rectangle outline of a given size at a given position.

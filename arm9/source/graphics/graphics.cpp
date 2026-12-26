@@ -29,6 +29,7 @@
 #include "imgcpy.h"
 #include "stringUtils.hpp"
 #include "tonccpy.h"
+#include <algorithm>
 
 std::vector<Sprite> spritesMain(128), spritesSub(128);
 int maxSpriteMain = 0, maxSpriteSub = 0;
@@ -213,29 +214,86 @@ Image loadImage(std::string path) {
 }
 
 void copyPalette(const Image &image, bool top, int paletteOffset = 0) {
-	tonccpy((top ? BG_PALETTE : BG_PALETTE_SUB)+image.palOfs+paletteOffset, image.palette.data(), image.palette.size()*2);
+	tonccpy(palettePointer(top)+image.palOfs+paletteOffset, image.palette.data(), image.palette.size()*2);
 }
 
-u8 *gfxPointer(bool top, bool layer) {
-	if (top) {
-		if (layer) {
-			return (u8 *)bgGetGfxPtr(bg2Main);
-		} else {
-			return (u8 *)bgGetGfxPtr(bg3Main);
-		}
-	} else {
-		if (layer) {
-			return (u8 *)bgGetGfxPtr(bg2Sub);
-		} else {
-			return (u8 *)bgGetGfxPtr(bg3Sub);
-		}
+/* The hidden copies drawSmooth draws to: Top layer 3, top layer 2, bottom layer 3, bottom layer 2. */
+static u8 hiddenLayers[4][256 * 256] __attribute__((aligned(4))); // Same size as in the VRAM.
+static u16 hiddenPalettes[2][256] __attribute__((aligned(4)));
+static bool layerUsed[4];
+static bool drawHidden = false;
+
+static u8 *vramPointer(bool top, bool layer) {
+	if (top) return (u8 *)bgGetGfxPtr(layer ? bg2Main : bg3Main);
+	else return (u8 *)bgGetGfxPtr(layer ? bg2Sub : bg3Sub);
+}
+
+u8 *gfxPointer(bool top, bool layer, bool overwrite) {
+	if (!drawHidden) return vramPointer(top, layer);
+
+	/* The first time it's used, continue with what is on the screen. */
+	const int index = (top ? 0 : 2) + (layer ? 1 : 0);
+	if (!layerUsed[index]) {
+		layerUsed[index] = true;
+		if (!overwrite) tonccpy(hiddenLayers[index], vramPointer(top, layer), 256 * 192);
 	}
+
+	return hiddenLayers[index];
+}
+
+u16 *palettePointer(bool top) {
+	if (drawHidden) return hiddenPalettes[top ? 0 : 1];
+
+	return top ? BG_PALETTE : BG_PALETTE_SUB;
+}
+
+/* Copy the hidden layers of a screen to it, together with the colors and sprites. */
+static void showHidden(bool top) {
+	for (int i = 0; i < 2; i++) {
+		const int index = (top ? 0 : 2) + i;
+		if (layerUsed[index]) tonccpy(vramPointer(top, i), hiddenLayers[index], 256 * 192);
+	}
+
+	tonccpy(top ? BG_PALETTE : BG_PALETTE_SUB, hiddenPalettes[top ? 0 : 1], sizeof(hiddenPalettes[0]));
+	oamUpdate(top ? &oamMain : &oamSub);
+}
+
+void drawSmooth(const std::function<void()> &draw) {
+	/* Already drawing hidden, the outer call shows everything. */
+	if (drawHidden) {
+		draw();
+		return;
+	}
+
+	std::fill_n(layerUsed, 4, false);
+	tonccpy(hiddenPalettes[0], BG_PALETTE, sizeof(hiddenPalettes[0]));
+	tonccpy(hiddenPalettes[1], BG_PALETTE_SUB, sizeof(hiddenPalettes[1]));
+
+	drawHidden = true;
+	draw();
+	drawHidden = false;
+
+	const int amount = std::count(layerUsed, layerUsed + 4, true);
+	if (amount == 0) return;
+
+	/* The VBlank is only long enough to copy about 2 layers. */
+	swiWaitForVBlank();
+	showHidden(true);
+	if (amount > 2) swiWaitForVBlank();
+	showHidden(false);
+}
+
+void redrawLayer(bool top, const std::function<void()> &draw) {
+	drawSmooth([&] {
+		drawRectangle(0, 0, 256, 192, CLEAR, top, true);
+		draw();
+	});
 }
 
 void drawImage(int x, int y, const Image &image, bool top, bool layer, int paletteOffset) {
 	copyPalette(image, top, paletteOffset);
 	u8 *dst = gfxPointer(top, layer);
-	u16 *pal = (top ? BG_PALETTE : BG_PALETTE_SUB);
+	u16 *pal = palettePointer(top);
 
 	for(int i=0;i<image.height;i++) {
 		imgcpy(dst+((y+i)*256+x), image.bitmap.data()+((i*image.width)), pal, image.width, paletteOffset);
@@ -246,7 +304,7 @@ void drawImageDMA(int x, int y, const Image &image, bool top, bool layer) {
 	copyPalette(image, top);
 
 	for(int i=0;i<image.height;i++) {
-		dmaCopyHalfWords(0, image.bitmap.data()+(i*image.width), gfxPointer(top, layer)+((y+i)*256)+x, image.width);
+		tonccpy(gfxPointer(top, layer)+((y+i)*256)+x, image.bitmap.data()+(i*image.width), image.width);
 	}
 }
 
@@ -255,7 +313,7 @@ void drawImageScaled(int x, int y, float scaleX, float scaleY, const Image &imag
 	else {
 		copyPalette(image, top, paletteOffset);
 		u8 *dst = gfxPointer(top, layer);
-		u16 *pal = (top ? BG_PALETTE : BG_PALETTE_SUB);
+		u16 *pal = palettePointer(top);
 		const int width = image.width*scaleX; // Whole pixels, so the buffer always fits.
 		if (width < 1) return;
 		u8 buffer[width];
@@ -272,7 +330,7 @@ void drawImageScaled(int x, int y, float scaleX, float scaleY, const Image &imag
 void drawImageSegment(int x, int y, int w, int h, const Image &image, int xOffset, int yOffset, bool top, bool layer) {
 	copyPalette(image, top);
 	u8 *dst = gfxPointer(top, layer);
-	u16 *pal = (top ? BG_PALETTE : BG_PALETTE_SUB);
+	u16 *pal = palettePointer(top);
 
 	for(int i=0;i<h;i++) {
 		imgcpy(dst+((y+i)*256+x), image.bitmap.data()+(((yOffset+i)*image.width)+xOffset), pal, w, 0);
@@ -283,7 +341,7 @@ void drawImageSegmentDMA(int x, int y, int w, int h, const Image &image, int xOf
 	copyPalette(image, top);
 
 	for(int i=0;i<h;i++) {
-		dmaCopyHalfWords(0, image.bitmap.data()+((yOffset+i)*image.width)+xOffset, gfxPointer(top, layer)+((y+i)*256)+x, w);
+		tonccpy(gfxPointer(top, layer)+((y+i)*256)+x, image.bitmap.data()+((yOffset+i)*image.width)+xOffset, w);
 	}
 }
 
@@ -302,10 +360,10 @@ void drawOutline(int x, int y, int w, int h, u8 color, bool top, bool layer) {
 
 void drawRectangle(int x, int y, int w, int h, u8 color, bool top, bool layer) { drawRectangle(x, y, w, h, color, color, top, layer); }
 void drawRectangle(int x, int y, int w, int h, u8 color1, u8 color2, bool top, bool layer) {
-	u8 *dst = gfxPointer(top, layer);
+	u8 *dst = gfxPointer(top, layer, x == 0 && y == 0 && w == 256 && h == 192);
 
 	for(int i=0;i<h;i++) {
-		if (w > 1) {
+		if (w > 1 && !drawHidden) { // The DMA would bypass the cache of the hidden layers.
 			dmaFillHalfWords(((i%2) ? color1 : color2) | ((i%2) ? color1 : color2) << 8, dst+((y+i)*256+x), w);
 		} else {
 			toncset(dst+((y+i)*256+x), ((i%2) ? color1 : color2), w);

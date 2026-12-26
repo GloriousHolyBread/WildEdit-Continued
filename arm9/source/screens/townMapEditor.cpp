@@ -299,7 +299,6 @@ int TownMapEditor::SelectionToAcre(int i) const {
 void TownMapEditor::injectTo(int MapSlot) {
 	if (ItemUtils::getName(this->TempItem) != "???") {
 		this->MapItems[this->MapSelection]->id(this->TempItem);
-		updateBottomGrid();
 	}
 }
 
@@ -308,9 +307,26 @@ void TownMapEditor::moveToAcre(int acre) {
 	this->currentAcre = acre;
 	this->convertToSelection();
 	this->convertToPosition();
-	this->updateAcreImage();
-	this->updateBottomGrid();
-	this->updateTopGrid();
+
+	drawSmooth([this] {
+		this->updateAcreImage();
+		this->updateGrids();
+	});
+}
+
+/* Another tile of the same acre. */
+void TownMapEditor::tileChanged() {
+	this->convertToSelection();
+	this->convertToPosition();
+	this->updateGrids();
+}
+
+/* Update the items on both screens at once. */
+void TownMapEditor::updateGrids() {
+	drawSmooth([this] {
+		this->updateBottomGrid();
+		this->updateTopGrid();
+	});
 }
 
 /* Open the Temp Item screen. */
@@ -345,8 +361,7 @@ void TownMapEditor::AcreLogic(u16 hDown) {
 	/* Move the control to the bottom screen. */
 	if (hDown & KEY_A) {
 		this->pickAcre = false;
-		this->updateBottomGrid();
-		this->updateTopGrid();
+		this->updateGrids();
 		return;
 	}
 
@@ -366,8 +381,7 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 	/* Go back to picking an acre on the top screen. */
 	if (hDown & KEY_B) {
 		this->pickAcre = true;
-		this->updateBottomGrid();
-		this->updateTopGrid();
+		this->updateGrids();
 		return;
 	}
 
@@ -379,7 +393,7 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 
 	if ((hDown & KEY_A) && Msg::checkEditing()) {
 		injectTo(this->MapSelection);
-		this->updateTopGrid();
+		this->updateGrids();
 	}
 
 	/* Set the current Map Item to the temp item. */
@@ -391,18 +405,11 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 		if (this->currentPosX == 15 && this->currentAcre < 15) {
 			this->currentAcre++;
 			this->currentPosX = 0;
-			this->convertToSelection();
-			this->updateAcreImage();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->moveToAcre(this->currentAcre);
 
 		} else if (this->currentPosX < 15) {
 			this->currentPosX++;
-			this->convertToSelection();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->tileChanged();
 		}
 	}
 
@@ -410,18 +417,11 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 		if (this->currentPosX == 0 && this->currentAcre > 0) {
 			this->currentAcre--;
 			this->currentPosX = 15;
-			this->convertToSelection();
-			this->updateAcreImage();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->moveToAcre(this->currentAcre);
 
 		} else if (this->currentPosX > 0) {
 			this->currentPosX--;
-			this->convertToSelection();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->tileChanged();
 		}
 	}
 
@@ -429,18 +429,11 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 		if (this->currentPosY == 15 && this->currentAcre < 12) {
 			this->currentAcre += 4;
 			this->currentPosY = 0;
-			this->convertToSelection();
-			this->updateAcreImage();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->moveToAcre(this->currentAcre);
 
 		} else if (this->currentPosY < 15) {
 			this->currentPosY++;
-			this->convertToSelection();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->tileChanged();
 		}
 	}
 
@@ -448,18 +441,11 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 		if (this->currentPosY == 0 && this->currentAcre > 3) {
 			this->currentAcre -= 4;
 			this->currentPosY = 15;
-			this->convertToSelection();
-			this->updateAcreImage();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->moveToAcre(this->currentAcre);
 
 		} else if (this->currentPosY > 0) {
 			this->currentPosY--;
-			this->convertToSelection();
-			this->convertToPosition();
-			this->updateBottomGrid();
-			this->updateTopGrid();
+			this->tileChanged();
 		}
 	}
 }
@@ -482,16 +468,13 @@ void TownMapEditor::TempLogic(u16 hDown, touchPosition touch) {
 
 	if (hDown & KEY_A) {
 		if (this->selection == 0) {
-			int ID = Input::getInt(Lang::get("ENTER_DECIMAL_ID"), 99999);
+			int ID = Input::getInt(Lang::get("ENTER_DECIMAL_ID"), 99999, 0, true, false);
 
-			if (ID != -1) {
-				this->TempItem = ID;
-				Gui::DrawScreen();
-			}
+			if (ID != -1) this->TempItem = ID;
+			Gui::DrawScreen();
 
 		} else if (this->selection == 1) {
-			Gui::clearScreen(true, true);
-			this->TempItem = Overlays::SelectItem(this->TempItem, Lang::get("SELECT_ITEM"));
+			this->TempItem = Overlays::SelectItem(this->TempItem, Lang::get("SELECT_ITEM"), true, false);
 			Gui::DrawScreen();
 		}
 	}

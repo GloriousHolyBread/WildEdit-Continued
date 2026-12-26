@@ -32,9 +32,11 @@
 std::stack<std::unique_ptr<Screen>> screens;
 
 void Gui::DrawScreen() {
-	clearScreen(false, true);
-	clearScreen(true, true);
-	screens.top()->Draw();
+	drawSmooth([] {
+		clearScreen(false, true);
+		clearScreen(true, true);
+		screens.top()->Draw();
+	});
 }
 
 void Gui::mainLoop(u16 hDown, touchPosition touch) { screens.top()->Logic(hDown, touch); };
@@ -46,7 +48,7 @@ void Gui::screenBack() { screens.pop(); };
 /* Basic GUI Stuff. */
 void Gui::DrawTop(bool useBars) {
 	if (useBars) {
-		drawRectangle(0, 20, 256, 152, DARKER_GRAY, true, false);
+		drawRectangle(0, 0, 256, 192, DARKER_GRAY, true, false);
 		drawRectangle(0, 0, 256, 20, DARKERER_GRAY, true, false);
 		drawRectangle(0, 172, 256, 20, DARKERER_GRAY, true, false);
 
@@ -57,7 +59,7 @@ void Gui::DrawTop(bool useBars) {
 
 void Gui::DrawBottom(bool useBars) {
 	if (useBars) {
-		drawRectangle(0, 20, 256, 152, DARKER_GRAY, false, false);
+		drawRectangle(0, 0, 256, 192, DARKER_GRAY, false, false);
 		drawRectangle(0, 0, 256, 20, DARKERER_GRAY, false, false);
 		drawRectangle(0, 172, 256, 20, DARKERER_GRAY, false, false);
 

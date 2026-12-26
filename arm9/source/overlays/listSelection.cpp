@@ -31,21 +31,23 @@
 extern bool updatePointer;
 
 static void DrawList(int screenPos, bool background, std::vector<std::string> contents, const std::string Text) {
-	drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, true, false);
-	printTextCentered(Text, 0, 0, true, true);
+	drawSmooth([&] {
+		/* The top screen and the background stay the same while scrolling. */
+		if (background) {
+			Gui::clearScreen(true, true);
+			drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, true, false);
+			printTextCentered(Text, 0, 0, true, true);
+			drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, false, false);
+		}
 
-	if (background) {
-		/* Clear screen. */
-		drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, false, false);
-	}
+		/* Clear text. */
+		drawRectangle(0, 0, 256, 192, CLEAR, false, true);
 
-	/* Clear text. */
-	drawRectangle(0, 0, 256, 192, CLEAR, false, true);
-
-	/* Print list. */
-	for (unsigned i = 0; i < std::min(9u, contents.size() - screenPos); i++) {
-		printText(contents[screenPos + i], 4, 4 + (i * 20), false, true);
-	}
+		/* Print list. */
+		for (unsigned i = 0; i < std::min(9u, contents.size() - screenPos); i++) {
+			printText(contents[screenPos + i], 4, 4 + (i * 20), false, true);
+		}
+	});
 }
 
 /* Select from a list. */
@@ -56,9 +58,6 @@ int Overlays::SelectList(const std::vector<std::string> &contents, int oldIndex,
 	setSpriteVisibility(Gui::pointerID, false, true);
 	setSpritePosition(Gui::pointerID, false, 4 + getTextWidth(contents[0]), -2);
 	updateOam();
-
-	/* Clear Screen. */
-	Gui::clearScreen(true, true);
 
 	DrawList(selectedEntry, true, contents, Text);
 

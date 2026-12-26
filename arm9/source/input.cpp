@@ -243,7 +243,15 @@ void whileHeld(void) {
 	}
 }
 
-void drawKeyboard(int layout) {
+/* Draw the entered text above the keyboard. */
+static void drawInput(const std::u16string &text) {
+	drawSmooth([&] {
+		drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
+		printText(text, 0, 192-keyboard.height-16, false, true);
+	});
+}
+
+static void drawKeyboardLayout(int layout) {
 	if (loadedLayout != layout) {
 		int prevHeight = keyboard.height, prevLayout = loadedLayout;
 		loadedLayout = layout;
@@ -263,8 +271,7 @@ void drawKeyboard(int layout) {
 	drawRectangle(0, 192-keyboard.height, 256, keyboard.height, DARKERER_GRAY, BG_PALETTE[DARKER_GRAY], false, true);
 	drawImage(xPos, 192-keyboard.height, keyboard, false, true);
 
-	drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-	printText(string, 0, 192-keyboard.height-16, false, true);
+	drawInput(string);
 
 	if (layout == 0) {
 		for(unsigned i=0;i<(sizeof(keys123)/sizeof(keys123[0]));i++) {
@@ -302,6 +309,10 @@ void drawKeyboard(int layout) {
 			printText(str, xPos+keysKor[i].x+8-(getTextWidth(str)/2), 192-keyboard.height+keysKor[i].y, false, true);
 		}
 	}
+}
+
+void drawKeyboard(int layout) {
+	drawSmooth([&] { drawKeyboardLayout(layout); });
 }
 
 void processInputABC(u16 held, unsigned maxLength) {
@@ -543,8 +554,7 @@ void processTouch123(touchPosition touch, unsigned maxLength) {
 				while(keysHeld() & KEY_TOUCH) {
 					drawRectangle(keysSpecialKana[i].x+xPos, keysSpecialKana[i].y+(192-keyboard.height), 32, 32, GRAY, false, true);
 					string = string.substr(0, string.length()-1);
-					drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-					printText(string, 0, 192-keyboard.height-16, false, true);
+					drawInput(string);
 					for(int j=0;j<10 && keysHeld() & KEY_TOUCH;j++) {
 						swiWaitForVBlank();
 						scanKeys();
@@ -661,8 +671,7 @@ void processTouchABC(touchPosition touch, unsigned maxLength) {
 				while(keysHeld() & KEY_TOUCH) {
 					drawRectangle(keysSpecialKana[i].x+xPos, keysSpecialKana[i].y+(192-keyboard.height), 32, 32, GRAY, false, true);
 					string = string.substr(0, string.length()-1);
-					drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-					printText(string, 0, 192-keyboard.height-16, false, true);
+					drawInput(string);
 					for(int j=0;j<10 && keysHeld() & KEY_TOUCH;j++) {
 						swiWaitForVBlank();
 						scanKeys();
@@ -789,8 +798,7 @@ void processTouchAIU(touchPosition touch, unsigned maxLength) {
 				while(keysHeld() & KEY_TOUCH) {
 					drawRectangle(keysSpecialKana[i].x+xPos, keysSpecialKana[i].y+(192-keyboard.height), 32, 32, GRAY, false, true);
 					string = string.substr(0, string.length()-1);
-					drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-					printText(string, 0, 192-keyboard.height-16, false, true);
+					drawInput(string);
 					for(int j=0;j<10 && keysHeld() & KEY_TOUCH;j++) {
 						swiWaitForVBlank();
 						scanKeys();
@@ -880,8 +888,7 @@ void processTouchQWE(touchPosition touch, unsigned maxLength) {
 			if (keysSpecialQWE[i].character == "bksp") {
 				drawRectangle(keysSpecialQWE[i].x, keysSpecialQWE[i].y+(192-keyboard.height), 16, 16, DARK_GRAY, false, true);
 				string = string.substr(0, string.length()-1);
-				drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-				printText(string, 0, 192-keyboard.height-16, false, true);
+				drawInput(string);
 
 			} else if (keysSpecialQWE[i].character == "caps") {
 				caps = !caps;
@@ -1165,8 +1172,7 @@ void processTouchKor(touchPosition touch, unsigned maxLength) {
 					string = string.substr(0, string.length()-1);
 				}
 
-				drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-				printText(string, 0, 192-keyboard.height-16, false, true);
+				drawInput(string);
 
 			} else if (keysSpecialQWE[i].character == "caps") {
 				caps = !caps;
@@ -1212,10 +1218,12 @@ std::string Input::getLine(std::string Text, unsigned maxLength, std::string cur
 	updateOam();
 
 	clearVars();
-	Gui::clearScreen(true, true);
-	Gui::clearScreen(false, true);
-	drawKeyboard(config->kbLayout());
-	printTextCentered(Text, 0, 1, true, true);
+	drawSmooth([&] {
+		Gui::clearScreen(true, true);
+		Gui::clearScreen(false, true);
+		drawKeyboard(config->kbLayout());
+		printTextCentered(Text, 0, 1, true, true);
+	});
 	int held, pressed, cursorBlink = 30;
 	touchPosition touch;
 	while(1) {
@@ -1225,12 +1233,10 @@ std::string Input::getLine(std::string Text, unsigned maxLength, std::string cur
 			held = keysDownRepeat();
 			pressed = keysDown();
 			if (cursorBlink == 30) {
-				drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-				printText(string+u8u16("_"), 0, 192-keyboard.height-16, false, true);
+				drawInput(string+u8u16("_"));
 
 			} else if (cursorBlink == 0) {
-				drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-				printText(string, 0, 192-keyboard.height-16, false, true);
+				drawInput(string);
 
 			} else if (cursorBlink == -30) {
 				cursorBlink = 31;
@@ -1248,15 +1254,16 @@ std::string Input::getLine(std::string Text, unsigned maxLength, std::string cur
 			else if (loadedLayout == 3)	processTouchQWE(touch, maxLength);
 			else if (loadedLayout == 4)	processTouchKor(touch, maxLength);
 			
-			/* Redraw keyboard to cover up highlight. */
-			drawKeyboard(loadedLayout);
-			/* Print string. */
-			drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-			printText(string + (cursorBlink ? u8u16("_") : u8u16("")), 0, 192-keyboard.height-16, false, true);
+			drawSmooth([&] {
+				/* Redraw keyboard to cover up highlight. */
+				drawKeyboard(loadedLayout);
+				/* Print string. */
+				drawInput(string + (cursorBlink ? u8u16("_") : u8u16("")));
 
-			/* If caps lock / shift are on, highlight the key. */
-			if (caps) drawRectangle(keysSpecialQWE[1].x, keysSpecialQWE[1].y+(192-keyboard.height), 16, 16, GRAY, false, true);
-			if (shift) drawRectangle(keysSpecialQWE[2+shift].x, keysSpecialQWE[2+shift].y+(192-keyboard.height), 26, 16, GRAY, false, true);
+				/* If caps lock / shift are on, highlight the key. */
+				if (caps) drawRectangle(keysSpecialQWE[1].x, keysSpecialQWE[1].y+(192-keyboard.height), 16, 16, GRAY, false, true);
+				if (shift) drawRectangle(keysSpecialQWE[2+shift].x, keysSpecialQWE[2+shift].y+(192-keyboard.height), 26, 16, GRAY, false, true);
+			});
 
 		} else if (keysHeld() & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) {
 			if (loadedLayout == 2) processInputAIU(held, maxLength);
@@ -1267,18 +1274,15 @@ std::string Input::getLine(std::string Text, unsigned maxLength, std::string cur
 			updateOam();
 
 			/* Print string. */
-			drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-			printText(string + (cursorBlink ? u8u16("_") : u8u16("")), 0, 192-keyboard.height-16, false, true);
+			drawInput(string + (cursorBlink ? u8u16("_") : u8u16("")));
 
 		} else if (held & KEY_B) {
 			string = string.substr(0, string.length()-1);
-			drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-			printText(string, 0, 192-keyboard.height-16, false, true);
+			drawInput(string);
 
 		} else if (held & KEY_Y) {
 			string += u8u16(" ");
-			drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-			printText(string, 0, 192-keyboard.height-16, false, true);
+			drawInput(string);
 		}
 
 		if (held & KEY_START || enter) {
@@ -1315,10 +1319,12 @@ int Input::getInt(std::string Text, unsigned max, int currentValue, bool showPoi
 	updateOam();
 
 	clearVars();
-	Gui::clearScreen(true, true);
-	Gui::clearScreen(false, true);
-	drawKeyboard(0);
-	printTextCentered(Text, 0, 1, true, true);
+	drawSmooth([&] {
+		Gui::clearScreen(true, true);
+		Gui::clearScreen(false, true);
+		drawKeyboard(0);
+		printTextCentered(Text, 0, 1, true, true);
+	});
 	int held, pressed, cursorBlink = 30;
 	touchPosition touch;
 	while(1) {
@@ -1328,12 +1334,10 @@ int Input::getInt(std::string Text, unsigned max, int currentValue, bool showPoi
 			held = keysDownRepeat();
 			pressed = keysDown();
 			if (cursorBlink == 30) {
-				drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-				printText(string+u8u16("_"), 0, 192-keyboard.height-16, false, true);
+				drawInput(string+u8u16("_"));
 
 			} else if (cursorBlink == 0) {
-				drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-				printText(string, 0, 192-keyboard.height-16, false, true);
+				drawInput(string);
 
 			} else if (cursorBlink == -30) {
 				cursorBlink = 31;
@@ -1346,17 +1350,17 @@ int Input::getInt(std::string Text, unsigned max, int currentValue, bool showPoi
 			touchRead(&touch);
 			processTouch123(touch, maxLength);
 			
-			/* Redraw keyboard to cover up highlight. */
-			drawKeyboard(loadedLayout);
+			drawSmooth([&] {
+				/* Redraw keyboard to cover up highlight. */
+				drawKeyboard(loadedLayout);
 
-			/* Print string. */
-			drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-			printText(string + (cursorBlink ? u8u16("_") : u8u16("")), 0, 192-keyboard.height-16, false, true);
+				/* Print string. */
+				drawInput(string + (cursorBlink ? u8u16("_") : u8u16("")));
+			});
 
 		} else if (held & KEY_B) {
 			string = string.substr(0, string.length()-1);
-			drawRectangle(0, 192-keyboard.height-16, 256, 16, DARKERER_GRAY, false, true);
-			printText(string, 0, 192-keyboard.height-16, false, true);
+			drawInput(string);
 		}
 
 		if (held & KEY_START || enter) {

@@ -281,13 +281,13 @@ void PlayerEditor::PlayerLogic(u16 hDown, touchPosition touch) {
 		switch(this->selection) {
 			case 0:
 				/* Wallet. */
-				this->player->wallet(Input::getInt(Lang::get("ENTER_WALLET_AMOUNT"), 99999, this->player->wallet(), true, true));
+				this->player->wallet(Input::getInt(Lang::get("ENTER_WALLET_AMOUNT"), 99999, this->player->wallet(), true, false));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 
 			case 1:
 				/* Bank. */
-				this->player->bank(Input::getInt(Lang::get("ENTER_BANK_AMOUNT"), 999999999, this->player->bank(), true, true));
+				this->player->bank(Input::getInt(Lang::get("ENTER_BANK_AMOUNT"), 999999999, this->player->bank(), true, false));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 		}
@@ -352,37 +352,37 @@ void PlayerEditor::AppearanceLogic(u16 hDown, touchPosition touch) {
 				}
 
 				/* Name. */
-				this->player->name(StringUtils::UTF8toUTF16(Input::getLine(Lang::get("ENTER_PLAYER_NAME"), length, StringUtils::UTF16toUTF8(this->player->name()), true)));
+				this->player->name(StringUtils::UTF8toUTF16(Input::getLine(Lang::get("ENTER_PLAYER_NAME"), length, StringUtils::UTF16toUTF8(this->player->name()), true, false)));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 
 			case 1:
 				/* Gender. */
-				this->player->gender((u8)Overlays::SelectList(gender, this->player->gender(), Lang::get("SELECT_GENDER"), true, true));
+				this->player->gender((u8)Overlays::SelectList(gender, this->player->gender(), Lang::get("SELECT_GENDER"), true, false));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 
 			case 2:
 				/* Tan. */
-				this->player->tan((u8)Overlays::SelectList(TanLevel, this->player->tan(), Lang::get("SELECT_TAN"), true, true));
+				this->player->tan((u8)Overlays::SelectList(TanLevel, this->player->tan(), Lang::get("SELECT_TAN"), true, false));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 
 			case 3:
 				/* Facetype. */
-				this->player->face((u8)Overlays::SelectList(g_faceType, this->player->face(), Lang::get("SELECT_FACETYPE"), true, true));
+				this->player->face((u8)Overlays::SelectList(g_faceType, this->player->face(), Lang::get("SELECT_FACETYPE"), true, false));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 
 			case 4:
 				/* Hairstyle. */
-				this->player->hairstyle((u8)Overlays::SelectList(g_hairStyle, this->player->hairstyle(), Lang::get("SELECT_HAIRSTYLE"), true, true));
+				this->player->hairstyle((u8)Overlays::SelectList(g_hairStyle, this->player->hairstyle(), Lang::get("SELECT_HAIRSTYLE"), true, false));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 
 			case 5:
 				/* Haircolor. */
-				this->player->haircolor((u8)Overlays::SelectList(g_hairColor, this->player->haircolor(), Lang::get("SELECT_HAIRCOLOR"), true, true));
+				this->player->haircolor((u8)Overlays::SelectList(g_hairColor, this->player->haircolor(), Lang::get("SELECT_HAIRCOLOR"), true, false));
 				Gui::DrawScreen(); // Redraw to update.
 				break;
 		}

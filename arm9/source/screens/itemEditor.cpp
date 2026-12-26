@@ -162,7 +162,7 @@ void ItemEditor::PocketLogic(u16 hDown, touchPosition touch) {
 	}
 
 	if ((hDown & KEY_A) && Msg::checkEditing()) {
-		this->pockets[this->Selection]->id(Overlays::SelectItem(this->pockets[this->Selection]->id(), Lang::get("SELECT_ITEM")));
+		this->pockets[this->Selection]->id(Overlays::SelectItem(this->pockets[this->Selection]->id(), Lang::get("SELECT_ITEM"), true, false));
 		Gui::DrawScreen();
 	}
 
@@ -194,7 +194,7 @@ void ItemEditor::DresserLogic(u16 hDown, touchPosition touch) {
 	}
 
 	if ((hDown & KEY_A) && Msg::checkEditing()) {
-		this->dresser[(this->box * 10) + this->Selection]->id(Overlays::SelectItem(this->dresser[(this->box * 10) + this->Selection]->id(), Lang::get("SELECT_ITEM")));
+		this->dresser[(this->box * 10) + this->Selection]->id(Overlays::SelectItem(this->dresser[(this->box * 10) + this->Selection]->id(), Lang::get("SELECT_ITEM"), true, false));
 		Gui::DrawScreen();
 	}
 

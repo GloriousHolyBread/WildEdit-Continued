@@ -61,9 +61,6 @@ void Editor::SaveInitialize() {
 			/* A backs up first, B skips it. The save is read-only either way. */
 			if (Msg::promptMsg(Lang::get("BACKUP_ASK"), "A_YES_B_NO")) CoreUtils::createBackup();
 
-			/* Clear Both Screens. */
-			Gui::clearScreen(false, true);
-			Gui::clearScreen(true, true);
 			Gui::DrawScreen();
 
 			/* Display Save icon. */

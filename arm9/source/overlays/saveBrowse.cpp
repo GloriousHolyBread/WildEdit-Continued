@@ -99,8 +99,10 @@ static bool updateSlot1Text(int &cardWait, bool valid) {
 		cardWait = 30;
 
 		if (!noCardMessageSet) {
-			drawRectangle(10, ((tmSlot1Offset - tmScreenOffset) + 1) * 16, 246, 16, CLEAR, false, true);
-			printText("Slot-1: " + Lang::get("NO_CARD_INSERTED"), 10, ((tmSlot1Offset - tmScreenOffset) + 1) *16, false, true);
+			drawSmooth([&] {
+				drawRectangle(10, ((tmSlot1Offset - tmScreenOffset) + 1) * 16, 246, 16, CLEAR, false, true);
+				printText("Slot-1: " + Lang::get("NO_CARD_INSERTED"), 10, ((tmSlot1Offset - tmScreenOffset) + 1) *16, false, true);
+			});
 			noCardMessageSet = true;
 			return false;
 		}
@@ -115,8 +117,10 @@ static bool updateSlot1Text(int &cardWait, bool valid) {
 
 		if (updateCardInfo()) {
 			valid = isValidTid(gameid);
-			drawRectangle(10, ((tmSlot1Offset - tmScreenOffset) + 1) * 16, 246, 16, CLEAR, false, true);
-			DrawSlot1Text(tmSlot1Offset - tmScreenOffset, valid);
+			drawSmooth([&] {
+				drawRectangle(10, ((tmSlot1Offset - tmScreenOffset) + 1) * 16, 246, 16, CLEAR, false, true);
+				DrawSlot1Text(tmSlot1Offset - tmScreenOffset, valid);
+			});
 			noCardMessageSet = false;
 			return valid;
 		}
@@ -126,47 +130,21 @@ static bool updateSlot1Text(int &cardWait, bool valid) {
 }
 
 static void showDirectoryContents(const std::vector<DirEntry>& dirContents, int startRow) {
-	char path[PATH_MAX];
-	getcwd(path, PATH_MAX);
+	drawSmooth([&] {
+		char path[PATH_MAX];
+		getcwd(path, PATH_MAX);
 
-	/* Print path. */
-	drawRectangle(0, 0, 256, 16, CLEAR, false, true);
-	printTextMaxW(path, 250, 1, 4, 0, false, true);
+		/* Print path. */
+		drawRectangle(0, 0, 256, 16, CLEAR, false, true);
+		printTextMaxW(path, 250, 1, 4, 0, false, true);
 
-	/* Print directory listing. */
-	for(int i = 0; i < ENTRIES_PER_SCREEN; i++) {
-		/* Clear row. */
-		drawRectangle(10, (i+1)*16, 246, 16, CLEAR, false, true);
+		/* Print directory listing. */
+		for(int i = 0; i < ENTRIES_PER_SCREEN; i++) {
+			/* Clear row. */
+			drawRectangle(10, (i+1)*16, 246, 16, CLEAR, false, true);
 
-		if (i < ((int)dirContents.size() - startRow)) {
-			std::u16string name = StringUtils::UTF8toUTF16(dirContents[i + startRow].name);
-
-			/* Trim to fit on screen. */
-			bool addEllipsis = false;
-			while(getTextWidth(name) > 227) {
-				name = name.substr(0, name.length()-1);
-				addEllipsis = true;
-			}
-
-			if (addEllipsis) name += StringUtils::UTF8toUTF16("...");
-
-			printText(name, 10, i*16+16, false, true);
-		}
-	}
-}
-
-static void showTopMenu(const std::vector<topMenuItem> &topMenuContents) {
-	for(unsigned i=0;i<ENTRIES_PER_SCREEN;i++) {
-		/* Clear row. */
-		drawRectangle(10, (i+1)*16, 246, 16, CLEAR, false, true);
-
-		if (i < topMenuContents.size()) {
-			if (topMenuContents[i+tmScreenOffset].name == "fat:") DrawFatText(i, topMenuContents[i+tmScreenOffset].valid);
-			else if (topMenuContents[i+tmScreenOffset].name == "sd:") DrawSDText(i, topMenuContents[i+tmScreenOffset].valid);
-			else if (topMenuContents[i+tmScreenOffset].name == Lang::get("CARD")) DrawSlot1Text(i, topMenuContents[i+tmScreenOffset].valid);
-			else {
-				std::u16string name = StringUtils::UTF8toUTF16(topMenuContents[i+tmScreenOffset].name);
-				name = name.substr(name.find_last_of(StringUtils::UTF8toUTF16("/"))+1); // Remove path to the file
+			if (i < ((int)dirContents.size() - startRow)) {
+				std::u16string name = StringUtils::UTF8toUTF16(dirContents[i + startRow].name);
 
 				/* Trim to fit on screen. */
 				bool addEllipsis = false;
@@ -177,25 +155,54 @@ static void showTopMenu(const std::vector<topMenuItem> &topMenuContents) {
 
 				if (addEllipsis) name += StringUtils::UTF8toUTF16("...");
 
-				printTextTinted(name, topMenuContents[i+tmScreenOffset].valid ? TextColor::white : TextColor::red, 10, i*16+16, false, true);
+				printText(name, 10, i*16+16, false, true);
 			}
 		}
-	}
+	});
 }
 
-static std::string topMenuSelect(void) {
-	int pressed, held;
-	touchPosition touch;
+static void showTopMenu(const std::vector<topMenuItem> &topMenuContents) {
+	drawSmooth([&] {
+		for(unsigned i=0;i<ENTRIES_PER_SCREEN;i++) {
+			/* Clear row. */
+			drawRectangle(10, (i+1)*16, 246, 16, CLEAR, false, true);
 
+			if (i < topMenuContents.size()) {
+				if (topMenuContents[i+tmScreenOffset].name == "fat:") DrawFatText(i, topMenuContents[i+tmScreenOffset].valid);
+				else if (topMenuContents[i+tmScreenOffset].name == "sd:") DrawSDText(i, topMenuContents[i+tmScreenOffset].valid);
+				else if (topMenuContents[i+tmScreenOffset].name == Lang::get("CARD")) DrawSlot1Text(i, topMenuContents[i+tmScreenOffset].valid);
+				else {
+					std::u16string name = StringUtils::UTF8toUTF16(topMenuContents[i+tmScreenOffset].name);
+					name = name.substr(name.find_last_of(StringUtils::UTF8toUTF16("/"))+1); // Remove path to the file
+
+					/* Trim to fit on screen. */
+					bool addEllipsis = false;
+					while(getTextWidth(name) > 227) {
+						name = name.substr(0, name.length()-1);
+						addEllipsis = true;
+					}
+
+					if (addEllipsis) name += StringUtils::UTF8toUTF16("...");
+
+					printTextTinted(name, topMenuContents[i+tmScreenOffset].valid ? TextColor::white : TextColor::red, 10, i*16+16, false, true);
+				}
+			}
+		}
+	});
+}
+
+static void clearScreens(void) {
 	drawRectangle(0, 0, 256, 192, DARKER_GRAY, true, false);
 	drawRectangle(0, 0, 256, 192, DARKER_GRAY, false, false);
 
 	/* Clear text. */
 	drawRectangle(0, 0, 256, 192, CLEAR, true, true);
 	drawRectangle(0, 0, 256, 192, CLEAR, false, true);
+}
 
-	/* Print version number of the app. */
-	printText(VER_NUMBER, 256-getTextWidth(VER_NUMBER)-1, 176, true, true);
+static std::string topMenuSelect(void) {
+	int pressed, held;
+	touchPosition touch;
 
 	if (!flashcardFound()) updateCardInfo();
 
@@ -219,17 +226,27 @@ static std::string topMenuSelect(void) {
 	}
 
 	int cardWait = 0;
-	if (!flashcardFound())	topMenuContents[tmSlot1Offset].valid = updateSlot1Text(cardWait, topMenuContents[tmSlot1Offset].valid);
 
-	/* Show topMenuContents. */
-	showTopMenu(topMenuContents);
+	drawSmooth([&] {
+		clearScreens();
+
+		/* Print version number of the app. */
+		printText(VER_NUMBER, 256-getTextWidth(VER_NUMBER)-1, 176, true, true);
+
+		if (!flashcardFound())	topMenuContents[tmSlot1Offset].valid = updateSlot1Text(cardWait, topMenuContents[tmSlot1Offset].valid);
+
+		/* Show topMenuContents. */
+		showTopMenu(topMenuContents);
+	});
 
 	while(1) {
-		/* Clear old cursors. */
-		drawRectangle(0, 16, 10, 176, CLEAR, false, true);
+		drawSmooth([&] {
+			/* Clear old cursors. */
+			drawRectangle(0, 16, 10, 176, CLEAR, false, true);
 
-		/* Draw cursor. */
-		drawRectangle(3, (tmCurPos-tmScreenOffset)*16+24, 4, 3, LIGHT_GRAY, false, true);
+			/* Draw cursor. */
+			drawRectangle(3, (tmCurPos-tmScreenOffset)*16+24, 4, 3, LIGHT_GRAY, false, true);
+		});
 
 		/* Power saving loop. Only poll the keys once per frame and sleep the CPU if there is nothing else to do. */
 		do {
@@ -334,13 +351,15 @@ static std::string topMenuSelect(void) {
 		}
 
 		if (held & KEY_UP || held & KEY_DOWN || held & KEY_LEFT || held & KEY_RIGHT || pressed & KEY_X) {
-			/* Clear the path area of the screen. */
-			drawRectangle(0, 0, 256, 16, CLEAR, false, true);
+			drawSmooth([&] {
+				/* Clear the path area of the screen. */
+				drawRectangle(0, 0, 256, 16, CLEAR, false, true);
 
-			/* Print the path to the currently selected file. */
-			std::u16string path = StringUtils::UTF8toUTF16(topMenuContents[tmCurPos].name);
-			path = path.substr(0, path.find_last_of(StringUtils::UTF8toUTF16("/"))+1); // Cut to just the path
-			printTextMaxW(path, 250, 1, 4, 0, false, true);
+				/* Print the path to the currently selected file. */
+				std::u16string path = StringUtils::UTF8toUTF16(topMenuContents[tmCurPos].name);
+				path = path.substr(0, path.find_last_of(StringUtils::UTF8toUTF16("/"))+1); // Cut to just the path
+				printTextMaxW(path, 250, 1, 4, 0, false, true);
+			});
 		}
 	}
 }
@@ -353,14 +372,19 @@ static std::string browseForFile(const std::vector<std::string> &extensionList, 
 	std::vector<DirEntry> dirContents;
 
 	getDirectoryContents(dirContents, extensionList);
-	showDirectoryContents(dirContents, screenOffset);
+	drawSmooth([&] {
+		clearScreens();
+		showDirectoryContents(dirContents, screenOffset);
+	});
 
 	while(1) {
-		/* Clear old cursors. */
-		drawRectangle(0, 16, 10, 176, CLEAR, false, true);
+		drawSmooth([&] {
+			/* Clear old cursors. */
+			drawRectangle(0, 16, 10, 176, CLEAR, false, true);
 
-		/* Draw cursor. */
-		drawRectangle(3, (fileOffset - screenOffset) * 16 + 24, 4, 3, LIGHT_GRAY, false, true);
+			/* Draw cursor. */
+			drawRectangle(3, (fileOffset - screenOffset) * 16 + 24, 4, 3, LIGHT_GRAY, false, true);
+		});
 
 
 		/* Power saving loop. Only poll the keys once per frame and sleep the CPU if there is nothing else to do. */
@@ -479,13 +503,6 @@ std::string Overlays::browseForSave(void) {
 		std::string str = topMenuSelect();
 		if (str != "") return str;
 	}
-
-	drawRectangle(0, 0, 256, 192, DARKER_GRAY, true, false);
-	drawRectangle(0, 0, 256, 192, DARKER_GRAY, false, false);
-
-	/* Clear text. */
-	drawRectangle(0, 0, 256, 192, CLEAR, true, true);
-	drawRectangle(0, 0, 256, 192, CLEAR, false, true);
 
 	std::vector<std::string> extensionList;
 	extensionList.push_back("sav");

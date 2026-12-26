@@ -79,6 +79,8 @@ private:
 	void convertToSelection();
 	void updateAcreImage();
 	void moveToAcre(int acre);
+	void tileChanged();
+	void updateGrids();
 	void openTempItem();
 	void DrawInformation() const;
 	void injectTo(int MapSlot);

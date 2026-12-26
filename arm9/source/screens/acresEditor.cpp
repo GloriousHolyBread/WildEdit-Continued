@@ -126,9 +126,11 @@ void AcresEditor::Draw(void) const {
 }
 
 void AcresEditor::updateTop(bool page) {
-	if (page) this->DrawPage();
-	Gui::clearScreen(true, true);
-	this->DrawTop();
+	drawSmooth([&] {
+		if (page) this->DrawPage();
+		Gui::clearScreen(true, true);
+		this->DrawTop();
+	});
 }
 
 int AcresEditor::shownIndex() const {

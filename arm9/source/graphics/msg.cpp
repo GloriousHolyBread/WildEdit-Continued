@@ -33,10 +33,12 @@
 
 void Msg::DisplayWarnMsg(std::string Text) {
 	/* Clearing Layer 2 first, so we can draw perfectly fine on this Layer. */
-	Gui::clearScreen(true, true);
-	Gui::clearScreen(false, true);
-	drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
-	printTextCentered(Text, 0, 80, true, true);
+	drawSmooth([&] {
+		Gui::clearScreen(true, true);
+		Gui::clearScreen(false, true);
+		drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
+		printTextCentered(Text, 0, 80, true, true);
+	});
 
 	for (int i = 0; i < 60*2; i++) {
 		swiWaitForVBlank();
@@ -48,20 +50,24 @@ void Msg::DisplayWarnMsg(std::string Text) {
 
 /* Display a Message without waiting. It stays until something else is drawn. */
 void Msg::DisplayMsg(std::string Text) {
-	Gui::clearScreen(true, true);
-	Gui::clearScreen(false, true);
-	drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
-	printTextCentered(Text, 0, 80, true, true);
+	drawSmooth([&] {
+		Gui::clearScreen(true, true);
+		Gui::clearScreen(false, true);
+		drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
+		printTextCentered(Text, 0, 80, true, true);
+	});
 }
 
 /* Display a Message, which can be skipped with A. */
 void Msg::DisplayWaitMsg(std::string waitMsg) {
 	/* Clearing Layer 2 first, so we can draw perfectly fine on this Layer. */
-	Gui::clearScreen(true, true);
-	Gui::clearScreen(false, true);
-	drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
-	printTextCentered(waitMsg, 0, 80, true, true);
-	printTextCentered(Lang::get("A_CONTINUE"), 0, 175, true, true);
+	drawSmooth([&] {
+		Gui::clearScreen(true, true);
+		Gui::clearScreen(false, true);
+		drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
+		printTextCentered(waitMsg, 0, 80, true, true);
+		printTextCentered(Lang::get("A_CONTINUE"), 0, 175, true, true);
+	});
 
 	while(1) {
 		scanKeys();
@@ -76,11 +82,13 @@ void Msg::DisplayWaitMsg(std::string waitMsg) {
 bool Msg::promptMsg(std::string promptMsg, const std::string &controls) {
 	bool result = false, doAction = true;
 	/* Clearing Layer 2 first, so we can draw perfectly fine on this Layer. */
-	Gui::clearScreen(true, true);
-	Gui::clearScreen(false, true);
-	drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
-	printTextCentered(promptMsg, 0, 80, true, true);
-	printTextCentered(Lang::get(controls), 0, 175, true, true);
+	drawSmooth([&] {
+		Gui::clearScreen(true, true);
+		Gui::clearScreen(false, true);
+		drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
+		printTextCentered(promptMsg, 0, 80, true, true);
+		printTextCentered(Lang::get(controls), 0, 175, true, true);
+	});
 
 	while(doAction) {
 		scanKeys();
@@ -107,18 +115,19 @@ bool Msg::promptList(const std::string &title, const std::vector<std::string> &l
 	int scroll = 0;
 	bool redraw = true, result = false;
 
-	Gui::clearScreen(false, true);
-
 	while(1) {
 		if (redraw) {
-			Gui::clearScreen(true, true);
-			printTextCentered(title, 0, 2, true, true);
+			drawSmooth([&] {
+				Gui::clearScreen(false, true);
+				Gui::clearScreen(true, true);
+				printTextCentered(title, 0, 2, true, true);
 
-			for (int i = 0; i < LINES_PER_PAGE && scroll + i < (int)lines.size(); i++) {
-				printTextMaxW(lines[scroll + i], 246, 1, 4, 24 + i * 16, true, true);
-			}
+				for (int i = 0; i < LINES_PER_PAGE && scroll + i < (int)lines.size(); i++) {
+					printTextMaxW(lines[scroll + i], 246, 1, 4, 24 + i * 16, true, true);
+				}
 
-			printTextCentered(Lang::get(maxScroll > 0 ? "LIST_SCROLL_CONFIRM" : "A_CONFIRM_B_CANCEL"), 0, 175, true, true);
+				printTextCentered(Lang::get(maxScroll > 0 ? "LIST_SCROLL_CONFIRM" : "A_CONFIRM_B_CANCEL"), 0, 175, true, true);
+			});
 			redraw = false;
 		}
 

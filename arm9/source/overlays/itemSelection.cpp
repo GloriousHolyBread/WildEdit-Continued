@@ -40,22 +40,23 @@ static std::vector<std::tuple<u16, std::string, std::string>> search(std::vector
 }
 
 static void DrawList(int screenPos, bool background, std::vector<std::tuple<u16, std::string, std::string>> &list, const std::string Text) {
-	drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, true, true);
-	drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, true, false);
-	printTextCentered(Text, 0, 0, true, true);
+	drawSmooth([&] {
+		/* The top screen and the background stay the same while scrolling. */
+		if (background) {
+			Gui::clearScreen(true, true);
+			drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, true, false);
+			printTextCentered(Text, 0, 0, true, true);
+			drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, false, false);
+		}
 
-	if (background) {
-		/* Clear screen. */
-		drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, false, false);
-	}
+		/* Clear text. */
+		drawRectangle(0, 0, 256, 192, CLEAR, false, true);
 
-	/* Clear text. */
-	drawRectangle(0, 0, 256, 192, CLEAR, false, true);
-
-	/* Print list. */
-	for (unsigned i = 0; i < std::min(9u, list.size() - screenPos); i++) {
-		printText(std::get<1>(list[screenPos + i]), 4, 4 + (i * 20), false, true);
-	}
+		/* Print list. */
+		for (unsigned i = 0; i < std::min(9u, list.size() - screenPos); i++) {
+			printText(std::get<1>(list[screenPos + i]), 4, 4 + (i * 20), false, true);
+		}
+	});
 }
 
 /* Select Item from a list. */
@@ -67,9 +68,6 @@ u16 Overlays::SelectItem(u16 oldItem, const std::string &Text, bool showPointer,
 	setSpriteVisibility(Gui::pointerID, false, true);
 	setSpritePosition(Gui::pointerID, false, 4 + getTextWidth(std::get<1>(itemList[0])), -2);
 	updateOam();
-
-	/* Clear Screen. */
-	Gui::clearScreen(true, true);
 
 	DrawList(selectedItem, true, itemList, Text);
 
@@ -143,14 +141,14 @@ u16 Overlays::SelectItem(u16 oldItem, const std::string &Text, bool showPointer,
 			itemList = search(categoryNames, searchResult);
 			selectedItem = 0;
 			screenPos = selectedItem;
-			DrawList(screenPos, false, itemList, Text);
+			DrawList(screenPos, true, itemList, Text);
 		}
 
 		if (pressed & KEY_Y) {
 			itemList = itemDB;
 			selectedItem = 0;
 			screenPos = selectedItem;
-			DrawList(screenPos, false, itemList, Text);
+			DrawList(screenPos, true, itemList, Text);
 		}
 
 		/* Scroll screen if needed. */
