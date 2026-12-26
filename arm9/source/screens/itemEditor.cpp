@@ -24,6 +24,7 @@
 *         reasonable ways as different from the original version.
 */
 
+#include "msg.hpp"
 #include "itemEditor.hpp"
 #include "itemManager.hpp"
 #include "overlay.hpp"
@@ -160,7 +161,7 @@ void ItemEditor::PocketLogic(u16 hDown, touchPosition touch) {
 		updatePointer = true;
 	}
 
-	if (hDown & KEY_A) {
+	if ((hDown & KEY_A) && Msg::checkEditing()) {
 		this->pockets[this->Selection]->id(Overlays::SelectItem(this->pockets[this->Selection]->id(), Lang::get("SELECT_ITEM")));
 		Gui::DrawScreen();
 	}
@@ -192,7 +193,7 @@ void ItemEditor::DresserLogic(u16 hDown, touchPosition touch) {
 		updatePointer = true;
 	}
 
-	if (hDown & KEY_A) {
+	if ((hDown & KEY_A) && Msg::checkEditing()) {
 		this->dresser[(this->box * 10) + this->Selection]->id(Overlays::SelectItem(this->dresser[(this->box * 10) + this->Selection]->id(), Lang::get("SELECT_ITEM")));
 		Gui::DrawScreen();
 	}

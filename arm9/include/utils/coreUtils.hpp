@@ -37,6 +37,10 @@ namespace CoreUtils {
 	bool loadSave(const std::string saveFile);
 	enum class SaveResult { Saved, NoChanges, OpenFailed, WriteFailed, VerifyFailed, CardFailed };
 
+	/* Every save opens read-only, until editing is enabled. */
+	bool canEdit();
+	void enableEditing();
+
 	bool hasChanges();
 	std::vector<std::string> listChanges();
 	SaveResult saveChanges();

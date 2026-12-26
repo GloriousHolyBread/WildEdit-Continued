@@ -24,6 +24,7 @@
 *         reasonable ways as different from the original version.
 */
 
+#include "msg.hpp"
 #include "acresEditor.hpp"
 #include "graphicManagement.hpp"
 
@@ -124,7 +125,7 @@ void AcresEditor::Logic(u16 hDown, touchPosition touch) {
 	}
 
 	/* Set current Acre. */
-	if (hDown & KEY_A) {
+	if ((hDown & KEY_A) && Msg::checkEditing()) {
 		this->acres[this->Selection]->id(this->selectedAcre);
 		this->reloadSaveAcre(this->Selection);
 	}

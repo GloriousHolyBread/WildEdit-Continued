@@ -58,6 +58,9 @@ void Editor::SaveInitialize() {
 		} else {
 			loadState = SaveState::Loaded;
 
+			/* A backs up first, B skips it. The save is read-only either way. */
+			if (Msg::promptMsg(Lang::get("BACKUP_ASK"), "A_YES_B_NO")) CoreUtils::createBackup();
+
 			/* Clear Both Screens. */
 			Gui::clearScreen(false, true);
 			Gui::clearScreen(true, true);
@@ -129,6 +132,15 @@ void Editor::Draw(void) const {
 			}
 		}
 
+		if (CoreUtils::canEdit()) {
+			printTextCentered(Lang::get("EDITING"), 0, 90, true, true);
+			printTextCentered(Lang::get("CONTROLS_EDITING"), 0, 130, true, true);
+
+		} else {
+			printTextCenteredTinted(Lang::get("READ_ONLY"), TextColor::red, 0, 90, true, true);
+			printTextCentered(Lang::get("CONTROLS_READ_ONLY"), 0, 130, true, true);
+		}
+
 		Gui::DrawBottom(true);
 
 		for (int i = 0; i < 3; i++) {
@@ -163,7 +175,16 @@ void Editor::Logic(u16 hDown, touchPosition touch) {
 			}
 		}
 
+		/* L + R enables editing. */
+		const u32 both = KEY_L | KEY_R;
+		if (!CoreUtils::canEdit() && (hDown & both) && (keysHeld() & both) == both) {
+			CoreUtils::enableEditing();
+			Gui::DrawScreen();
+		}
+
 		if (hDown & KEY_START) this->Saving();
+
+		if (hDown & KEY_SELECT) CoreUtils::createBackup();
 
 		if (hDown & KEY_UP) {
 			if (this->Selection > 0) {
@@ -198,7 +219,7 @@ void Editor::Logic(u16 hDown, touchPosition touch) {
 			}
 		}
 
-		if (hDown & KEY_SELECT) {
+		if (hDown & KEY_X) {
 			Gui::setScreen(std::make_unique<HouseEditor>());
 			setSpriteVisibility(Gui::saveID, false, false);
 			Gui::DrawScreen();

@@ -277,7 +277,7 @@ void PlayerEditor::PlayerLogic(u16 hDown, touchPosition touch) {
 		}
 	}
 
-	if (hDown & KEY_A) {
+	if ((hDown & KEY_A) && Msg::checkEditing()) {
 		switch(this->selection) {
 			case 0:
 				/* Wallet. */
@@ -332,7 +332,7 @@ void PlayerEditor::AppearanceLogic(u16 hDown, touchPosition touch) {
 		}
 	}
 
-	if (hDown & KEY_A) {
+	if ((hDown & KEY_A) && Msg::checkEditing()) {
 		u8 length = 0;
 		const std::vector<std::string> gender = { Lang::get("MALE"), Lang::get("FEMALE") };
 

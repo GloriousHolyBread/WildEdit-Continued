@@ -25,6 +25,7 @@
 */
 
 #include "colors.hpp"
+#include "coreUtils.hpp"
 #include "gui.hpp"
 #include "lang.hpp"
 #include "msg.hpp"
@@ -72,14 +73,14 @@ void Msg::DisplayWaitMsg(std::string waitMsg) {
 }
 
 /* Display a prompt message. */
-bool Msg::promptMsg(std::string promptMsg) {
+bool Msg::promptMsg(std::string promptMsg, const std::string &controls) {
 	bool result = false, doAction = true;
 	/* Clearing Layer 2 first, so we can draw perfectly fine on this Layer. */
 	Gui::clearScreen(true, true);
 	Gui::clearScreen(false, true);
 	drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
 	printTextCentered(promptMsg, 0, 80, true, true);
-	printTextCentered(Lang::get("A_CONFIRM_B_CANCEL"), 0, 175, true, true);
+	printTextCentered(Lang::get(controls), 0, 175, true, true);
 
 	while(doAction) {
 		scanKeys();
@@ -144,6 +145,16 @@ bool Msg::promptList(const std::string &title, const std::vector<std::string> &l
 
 	Gui::DrawScreen();
 	return result;
+}
+
+/* Returns true if editing is allowed, otherwise tells the user how to enable it. */
+bool Msg::checkEditing() {
+	if (CoreUtils::canEdit()) return true;
+
+	oamDisable(&oamMain); // Sprites would cover the message.
+	Msg::DisplayWaitMsg(Lang::get("READ_ONLY_HINT"));
+	oamEnable(&oamMain);
+	return false;
 }
 
 void Msg::notImplemented() { Msg::DisplayWarnMsg(Lang::get("NOT_IMPLEMENTED_YET")); };

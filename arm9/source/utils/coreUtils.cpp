@@ -25,7 +25,6 @@
 */
 
 #include "cardSaves.hpp"
-#include "config.hpp"
 #include "coreUtils.hpp"
 #include "flashcard.hpp"
 #include "lang.hpp"
@@ -40,14 +39,18 @@
 #include <ctime> // For the time string.
 #include <dirent.h> // For mkdir.
 
-extern std::unique_ptr<Config> config;
 bool loadedFromCart;
 static std::string saveName = "";
 static std::unique_ptr<u8[]> originalData; // Untouched copy, to find out what changed.
+static bool editing = false; // Every save opens read-only.
+
+bool CoreUtils::canEdit() { return editing; }
+void CoreUtils::enableEditing() { editing = true; }
 
 bool CoreUtils::loadSave(const std::string saveFile) {
 	save = nullptr;
 	originalData = nullptr;
+	editing = false;
 	saveName = saveFile;
 	FILE *in = fopen(saveName.c_str(), "rb");
 
@@ -83,8 +86,6 @@ bool CoreUtils::loadSave(const std::string saveFile) {
 	originalData = std::unique_ptr<u8[]>(new u8[save->getLength()]);
 	memcpy(originalData.get(), save->savePointer(), save->getLength());
 
-	CoreUtils::createBackup(); // Create backup there.
-
 	return true;
 }
 
@@ -117,7 +118,7 @@ std::vector<std::string> CoreUtils::listChanges() {
 }
 
 CoreUtils::SaveResult CoreUtils::saveChanges() {
-	if (!hasChanges()) return SaveResult::NoChanges;
+	if (!editing || !hasChanges()) return SaveResult::NoChanges;
 
 	save->Finish();
 	const u32 size = save->getLength();
@@ -136,17 +137,21 @@ CoreUtils::SaveResult CoreUtils::saveChanges() {
 	return SaveResult::Saved;
 }
 
-/* Returns false only if a backup was wanted, but could not be made. */
+/* Back up the save as it was loaded or last saved, without unsaved edits. */
 bool CoreUtils::createBackup() {
-	if (!save || !config->createBackups()) return true;
+	if (!save || !originalData) return false;
 
-	Msg::DisplayWaitMsg("Create Backup... Please wait."); // Rewrite to an appearing message until the backup was successfully done.
+	Msg::DisplayMsg(Lang::get("BACKUP_CREATING"));
 	char stringTime[15] = {0};
 	time_t unixTime = time(NULL);
 	struct tm* timeStruct = gmtime((const time_t*)&unixTime);
 	std::strftime(stringTime, sizeof(stringTime), "%Y%m%d%H%M%S", timeStruct);
-	std::string path = (sdFound() ? "sd:/_nds/WildEdit/Backups/" : "fat:/_nds/WildEdit/Backups/") + std::string(stringTime);
-	mkdir(path.c_str(), 0777); // Create directory.
+
+	/* Create directories. */
+	std::string path = sdFound() ? "sd:/_nds/WildEdit/backups/manual-backup" : "fat:/_nds/WildEdit/backups/manual-backup";
+	mkdir(path.c_str(), 0777);
+	path += "/" + std::string(stringTime);
+	mkdir(path.c_str(), 0777);
 	path += "/ACWW.sav";
 
 	const u32 size = save->getLength();
@@ -154,9 +159,9 @@ bool CoreUtils::createBackup() {
 	FILE *file = fopen(path.c_str(), "wb");
 
 	if (file) {
-		ok = fwrite(save->savePointer(), 1, size, file) == size;
+		ok = fwrite(originalData.get(), 1, size, file) == size;
 		if (fclose(file) != 0) ok = false;
-		if (ok) ok = fileMatches(path, save->savePointer(), size);
+		if (ok) ok = fileMatches(path, originalData.get(), size);
 	}
 
 	if (!ok) {
@@ -165,7 +170,7 @@ bool CoreUtils::createBackup() {
 	}
 
 	char message[200];
-	snprintf(message, sizeof(message), Lang::get("BACKUP_RESULT").c_str(), path.c_str());
+	snprintf(message, sizeof(message), Lang::get("BACKUP_RESULT").c_str(), stringTime);
 	Msg::DisplayWaitMsg(message);
 	return true;
 }

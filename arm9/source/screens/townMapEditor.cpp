@@ -24,6 +24,7 @@
 *         reasonable ways as different from the original version.
 */
 
+#include "msg.hpp"
 #include "graphicManagement.hpp"
 #include "itemManager.hpp"
 #include "itemUtils.hpp"
@@ -314,7 +315,7 @@ void TownMapEditor::MainLogic(u16 hDown, touchPosition touch) {
 		updatePointer = true;
 	}
 
-	if (hDown & KEY_A) {
+	if ((hDown & KEY_A) && Msg::checkEditing()) {
 		injectTo(this->MapSelection);
 		this->updateTopGrid();
 	}
