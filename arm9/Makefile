@@ -5,8 +5,9 @@ ifeq ($(strip $(DEVKITARM)),)
 $(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>devkitARM")
 endif
 
-# Tag if there is one, otherwise the commit hash; "-dirty" means uncommitted changes
-GIT_VER := $(shell git describe --tags --always --dirty)
+# Tag if there is one, otherwise the commit hash; "-dirty" means uncommitted changes.
+# Followed by the build date and time (MMDD-HHMM), so every build can be told apart.
+GIT_VER := $(shell git describe --tags --always --dirty).$(shell date +%m%d-%H%M)
 
 include $(DEVKITARM)/ds_rules
 
@@ -152,6 +153,10 @@ soundbank.bin : $(AUDIOFILES)
 #---------------------------------------------------------------------------------
 	@echo $(notdir $<)
 	@$(bin2o)
+
+# saveBrowse.cpp shows the version, so always rebuild it to keep that up to date
+.PHONY: FORCE
+saveBrowse.o: FORCE
 
 -include $(DEPSDIR)/*.d
 
