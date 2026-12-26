@@ -48,3 +48,16 @@ std::string ItemUtils::getName(u16 ID) {
 
 	return std::string("???");
 }
+
+/*
+	Get the category of an Item from the item database.
+
+	u16 ID: The Item ID.
+*/
+std::string ItemUtils::getCategory(u16 ID) {
+	for (auto const &entry : itemDB) {
+		if (std::get<0>(entry) == ID) return std::get<2>(entry);
+	}
+
+	return "???";
+}

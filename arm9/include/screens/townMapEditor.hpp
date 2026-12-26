@@ -39,7 +39,7 @@ protected:
 public:
 	void Draw(void) const override;
 	void Logic(u16 hDown, touchPosition touch) override;
-	TownMapEditor(std::unique_ptr<Town> &refTown);
+	TownMapEditor(std::unique_ptr<Town> &refTown, int startTile = -1); // startTile: Edit this tile right away.
 	~TownMapEditor();
 private:
 	/* TEMP. */

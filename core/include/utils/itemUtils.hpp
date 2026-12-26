@@ -64,6 +64,7 @@ enum class ItemType {
 
 namespace ItemUtils {
 	std::string getName(u16 ID); // Get an Item's name.
+	std::string getCategory(u16 ID); // Get the category of an Item, like "Fish" or "Furniture".
 };
 
 #endif

@@ -25,6 +25,7 @@
 */
 
 #include "acresEditor.hpp"
+#include "itemFinder.hpp"
 #include "stringUtils.hpp"
 #include "townEditor.hpp"
 #include "townMapEditor.hpp"
@@ -41,12 +42,14 @@ void TownEditor::Draw(void) const {
 	printTextCentered(Lang::get("TOWN_NAME") + ": " + StringUtils::UTF16toUTF8(this->town->name()), 0, 28, true, true);
 
 	Gui::DrawBottom(true);
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 4; i++) {
 		drawRectangle(townButtons[i].x, townButtons[i].y, townButtons[i].w, townButtons[i].h, GRAY, false, true);
 	}
 
-	printTextCentered(Lang::get("ACRES_EDITOR"), 0, 40, false, true);
-	printTextCentered(Lang::get("TOWN_MAP_EDITOR"), 0, 90, false, true);
+	printTextCentered(Lang::get("ACRES_EDITOR"), 0, 32, false, true);
+	printTextCentered(Lang::get("TOWN_MAP_EDITOR"), 0, 69, false, true);
+	printTextCentered(Lang::get("ITEM_FINDER"), 0, 106, false, true);
+	printTextCentered(Lang::get("FRUIT_CALCULATOR"), 0, 143, false, true);
 }
 
 void TownEditor::Logic(u16 hDown, touchPosition touch) {
@@ -61,7 +64,7 @@ void TownEditor::Logic(u16 hDown, touchPosition touch) {
 	}
 
 	if (hDown & KEY_DOWN) {
-		if (this->selection < 1) {
+		if (this->selection < 3) {
 			this->selection++;
 			updatePointer = true;
 		}
@@ -84,6 +87,20 @@ void TownEditor::Logic(u16 hDown, touchPosition touch) {
 
 			case 1:
 				Gui::setScreen(std::make_unique<TownMapEditor>(this->town));
+				Gui::DrawScreen();
+				Gui::showPointer(false);
+				updateOam();
+				break;
+
+			case 2:
+				Gui::setScreen(std::make_unique<ItemFinder>(this->town, this->fruitSettings));
+				Gui::DrawScreen();
+				Gui::showPointer(false);
+				updateOam();
+				break;
+
+			case 3:
+				Gui::setScreen(std::make_unique<FruitCalculator>(*this->town, this->fruitSettings));
 				Gui::DrawScreen();
 				Gui::showPointer(false);
 				updateOam();

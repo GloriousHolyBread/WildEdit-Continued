@@ -34,7 +34,16 @@
 #include "overlay.hpp"
 #include "townMapEditor.hpp"
 
-TownMapEditor::TownMapEditor(std::unique_ptr<Town> &refTown) : town(refTown) {
+TownMapEditor::TownMapEditor(std::unique_ptr<Town> &refTown, int startTile) : town(refTown) {
+	if (startTile >= 0 && startTile < 4096) {
+		this->pickAcre = false;
+		this->currentAcre = startTile / 256;
+		this->currentPosX = startTile % 16;
+		this->currentPosY = startTile / 16 % 16;
+		this->convertToSelection();
+		this->convertToPosition();
+	}
+
 	/* Get Town Items. */
 	for (int i = 0; i < 4096; i++) this->MapItems[i] = this->town->item(i);
 

@@ -27,6 +27,7 @@
 #ifndef _WILDEDIT_TOWN_EDITOR_HPP
 #define _WILDEDIT_TOWN_EDITOR_HPP
 
+#include "fruitCalculator.hpp"
 #include "screenCommon.hpp"
 #include "structs.hpp"
 #include "Town.hpp"
@@ -42,11 +43,13 @@ public:
 	~TownEditor();
 private:
 	int selection = 0;
+	FruitCalculator::Settings fruitSettings;
 
 	const std::vector<Structs::ButtonPos> townButtons = {
-		{ 80, 30, 88, 32 },
-		{ 80, 80, 88, 32 },
-		{ 80, 130, 88, 32 }
+		{ 80, 22, 88, 32 },
+		{ 80, 59, 88, 32 },
+		{ 80, 96, 88, 32 },
+		{ 80, 133, 88, 32 }
 	};
 };
 
