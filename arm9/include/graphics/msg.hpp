@@ -32,6 +32,7 @@
 
 namespace Msg {
 	void DisplayWarnMsg(std::string Text);
+	void DisplayMsg(std::string Text);
 	void DisplayWaitMsg(std::string waitMsg);
 	bool promptMsg(std::string promptMsg);
 	void notImplemented();

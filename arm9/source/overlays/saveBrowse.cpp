@@ -472,6 +472,8 @@ static std::string browseForFile(const std::vector<std::string> &extensionList, 
 }
 
 std::string Overlays::browseForSave(void) {
+	loadedFromCart = false; // Only set again if Slot-1 is picked, so SD edits never reach the card.
+
 	if (showTopMenuOnExit) {
 		showTopMenuOnExit = 0;
 		std::string str = topMenuSelect();

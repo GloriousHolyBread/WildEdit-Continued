@@ -75,9 +75,32 @@ void Editor::SaveInitialize() {
 	}
 }
 
+/* Get the message key for a save result. */
+static const char *resultText(CoreUtils::SaveResult result) {
+	switch(result) {
+		case CoreUtils::SaveResult::Saved: return "SAVE_OK";
+		case CoreUtils::SaveResult::NoChanges: return "NOTHING_TO_SAVE";
+		case CoreUtils::SaveResult::OpenFailed: return "SAVE_OPEN_FAILED";
+		case CoreUtils::SaveResult::WriteFailed: return "SAVE_WRITE_FAILED";
+		case CoreUtils::SaveResult::VerifyFailed: return "SAVE_VERIFY_FAILED";
+		case CoreUtils::SaveResult::CardFailed: return "SAVE_CARD_FAILED";
+	}
+
+	return "SAVE_WRITE_FAILED";
+}
+
 void Editor::Saving() {
-	CoreUtils::saveChanges();
-	hasSaved = true;
+	if (!CoreUtils::hasChanges()) {
+		Msg::DisplayWaitMsg(Lang::get("NOTHING_TO_SAVE"));
+		return;
+	}
+
+	if (!Msg::promptMsg(Lang::get(loadedFromCart ? "SAVE_CONFIRM_CARD" : "SAVE_CONFIRM"))) return;
+
+	Msg::DisplayMsg(Lang::get("SAVING"));
+	const CoreUtils::SaveResult result = CoreUtils::saveChanges();
+	hasSaved = (result == CoreUtils::SaveResult::Saved);
+	Msg::DisplayWaitMsg(Lang::get(resultText(result)));
 }
 
 void Editor::Draw(void) const {

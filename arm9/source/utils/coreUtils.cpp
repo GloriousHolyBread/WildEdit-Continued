@@ -35,15 +35,18 @@
 #include "screenCommon.hpp"
 
 #include <algorithm> // For std::max.
+#include <cstring> // For memcmp and memcpy.
 #include <ctime> // For the time string.
 #include <dirent.h> // For mkdir.
 
 extern std::unique_ptr<Config> config;
 bool loadedFromCart;
 static std::string saveName = "";
+static std::unique_ptr<u8[]> originalData; // Untouched copy, to find out what changed.
 
 bool CoreUtils::loadSave(const std::string saveFile) {
 	save = nullptr;
+	originalData = nullptr;
 	saveName = saveFile;
 	FILE *in = fopen(saveName.c_str(), "rb");
 
@@ -76,46 +79,88 @@ bool CoreUtils::loadSave(const std::string saveFile) {
 		return false;
 	}
 
+	originalData = std::unique_ptr<u8[]>(new u8[save->getLength()]);
+	memcpy(originalData.get(), save->savePointer(), save->getLength());
+
 	CoreUtils::createBackup(); // Create backup there.
 
 	return true;
 }
 
-void CoreUtils::saveChanges() {
-	if (save) {
-		if (save->changesMade()) {
-			save->Finish();
+/* Read a file back and compare it with what should have been written. */
+static bool fileMatches(const std::string &path, const u8 *data, u32 size) {
+	FILE *in = fopen(path.c_str(), "rb");
+	if (!in) return false;
 
-			FILE *out = fopen(saveName.c_str(), "rb+");
-			fwrite(save->rawData().get(), 1, save->getLength(), out);
-			fclose(out);
+	std::vector<u8> buffer(0x1000);
+	bool matches = true;
 
-			if (loadedFromCart) restoreSave();
-		}
+	for (u32 pos = 0; pos < size && matches; pos += buffer.size()) {
+		const u32 length = std::min<u32>(buffer.size(), size - pos);
+		matches = fread(buffer.data(), 1, length, in) == length && memcmp(buffer.data(), data + pos, length) == 0;
 	}
+
+	fclose(in);
+	return matches;
 }
 
-void CoreUtils::createBackup() {
-	if (save) {
-		if (config->createBackups()) {
-			Msg::DisplayWaitMsg("Create Backup... Please wait."); // Rewrite to an appearing message until the backup was successfully done.
-			char stringTime[15] = {0};
-			time_t unixTime = time(NULL);
-			struct tm* timeStruct = gmtime((const time_t*)&unixTime);
-			std::strftime(stringTime, 14, "%Y%m%d%H%M%S", timeStruct);
-			std::string path = (sdFound() ? "sd:/_nds/WildEdit/Backups/" : "fat:/_nds/WildEdit/Backups/") + std::string(stringTime);
-			mkdir(path.c_str(), 0777); // Create directory.
-			path += "/ACWW.sav";
+/* Compare with the data as it was loaded or last saved. */
+bool CoreUtils::hasChanges() {
+	return save && originalData && memcmp(originalData.get(), save->savePointer(), save->getLength()) != 0;
+}
 
-			FILE *file = fopen(path.c_str(), "w");
-			fwrite(save->rawData().get(), 1, save->getLength(), file);
-			fclose(file);
+CoreUtils::SaveResult CoreUtils::saveChanges() {
+	if (!hasChanges()) return SaveResult::NoChanges;
 
-			char message[200];
-			snprintf(message, sizeof(message), Lang::get("BACKUP_RESULT").c_str(), path.c_str());
-			Msg::DisplayWaitMsg(message);
-		}
+	save->Finish();
+	const u32 size = save->getLength();
+
+	FILE *out = fopen(saveName.c_str(), "rb+");
+	if (!out) return SaveResult::OpenFailed;
+
+	bool ok = fwrite(save->savePointer(), 1, size, out) == size;
+	if (fclose(out) != 0) ok = false;
+	if (!ok) return SaveResult::WriteFailed;
+
+	if (!fileMatches(saveName, save->savePointer(), size)) return SaveResult::VerifyFailed;
+	if (loadedFromCart && !restoreSave()) return SaveResult::CardFailed;
+
+	memcpy(originalData.get(), save->savePointer(), size);
+	return SaveResult::Saved;
+}
+
+/* Returns false only if a backup was wanted, but could not be made. */
+bool CoreUtils::createBackup() {
+	if (!save || !config->createBackups()) return true;
+
+	Msg::DisplayWaitMsg("Create Backup... Please wait."); // Rewrite to an appearing message until the backup was successfully done.
+	char stringTime[15] = {0};
+	time_t unixTime = time(NULL);
+	struct tm* timeStruct = gmtime((const time_t*)&unixTime);
+	std::strftime(stringTime, sizeof(stringTime), "%Y%m%d%H%M%S", timeStruct);
+	std::string path = (sdFound() ? "sd:/_nds/WildEdit/Backups/" : "fat:/_nds/WildEdit/Backups/") + std::string(stringTime);
+	mkdir(path.c_str(), 0777); // Create directory.
+	path += "/ACWW.sav";
+
+	const u32 size = save->getLength();
+	bool ok = false;
+	FILE *file = fopen(path.c_str(), "wb");
+
+	if (file) {
+		ok = fwrite(save->savePointer(), 1, size, file) == size;
+		if (fclose(file) != 0) ok = false;
+		if (ok) ok = fileMatches(path, save->savePointer(), size);
 	}
+
+	if (!ok) {
+		Msg::DisplayWaitMsg(Lang::get("BACKUP_FAILED"));
+		return false;
+	}
+
+	char message[200];
+	snprintf(message, sizeof(message), Lang::get("BACKUP_RESULT").c_str(), path.c_str());
+	Msg::DisplayWaitMsg(message);
+	return true;
 }
 
 static constexpr u16 PatternPalette[] = {

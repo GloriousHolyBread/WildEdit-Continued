@@ -34,8 +34,11 @@
 
 namespace CoreUtils {
 	bool loadSave(const std::string saveFile);
-	void saveChanges();
-	void createBackup();
+	enum class SaveResult { Saved, NoChanges, OpenFailed, WriteFailed, VerifyFailed, CardFailed };
+
+	bool hasChanges();
+	SaveResult saveChanges();
+	bool createBackup();
 
 	Image patternimage(std::unique_ptr<PatternImage> &img, u16 paletteOffset);
 }

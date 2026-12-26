@@ -44,6 +44,14 @@ void Msg::DisplayWarnMsg(std::string Text) {
 	Gui::DrawScreen();
 }
 
+/* Display a Message without waiting. It stays until something else is drawn. */
+void Msg::DisplayMsg(std::string Text) {
+	Gui::clearScreen(true, true);
+	Gui::clearScreen(false, true);
+	drawRectangle(0, 70, 256, 60, DARKER_GRAY, true, true);
+	printTextCentered(Text, 0, 80, true, true);
+}
+
 /* Display a Message, which can be skipped with A. */
 void Msg::DisplayWaitMsg(std::string waitMsg) {
 	/* Clearing Layer 2 first, so we can draw perfectly fine on this Layer. */
