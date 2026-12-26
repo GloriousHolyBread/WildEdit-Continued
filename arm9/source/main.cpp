@@ -63,7 +63,7 @@ int main(int argc, char **argv) {
 	}
 
 	/* Give ARM9 access to Slot-1 (for dumping/injecting saves). On a flashcard it stays with ARM7, which reads the SD through it. */
-	if (sdFound()) sysSetCardOwner(BUS_OWNER_ARM9);
+	if (!flashcardFound()) sysSetCardOwner(BUS_OWNER_ARM9);
 
 	/* Make directories. */
 	mkdir(sdFound() ? "sd:/_nds" : "fat:/_nds", 0777);
