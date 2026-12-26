@@ -49,7 +49,6 @@ int main(int argc, char **argv) {
 
 	initGraphics();
 	keysSetRepeat(25,5);
-	sysSetCardOwner(BUS_OWNER_ARM9); // Give ARM9 access to Slot-1 (for dumping/injecting saves).
 	defaultExceptionHandler();
 
 	drawRectangle(0, 0, 256, 192, DARKERER_GRAY, DARKER_GRAY, true, false);
@@ -62,6 +61,9 @@ int main(int argc, char **argv) {
 		printf("fatInitDefault() failed...");
 		while(1) swiWaitForVBlank();
 	}
+
+	/* Give ARM9 access to Slot-1 (for dumping/injecting saves). On a flashcard it stays with ARM7, which reads the SD through it. */
+	if (sdFound()) sysSetCardOwner(BUS_OWNER_ARM9);
 
 	/* Make directories. */
 	mkdir(sdFound() ? "sd:/_nds" : "fat:/_nds", 0777);

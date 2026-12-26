@@ -134,10 +134,10 @@ int __itcm nitroFSInit(const char *ndsfile) {
 	ndsFile        = NULL;
 	bool noCashGba = (strncmp((const char*)0x4FFFA00, "no$gba", 6) == 0);
 	if(!isDSiMode() || noCashGba) {
-		sysSetCartOwner (BUS_OWNER_ARM9); // give us gba slot ownership
+		bool gbaOpen = gbacartOpen(); // Reading the GBA slot without owning it crashes.
 		// We has gba rahm
 		// printf("yes i think this is GBA?!\n");
-		if(strncmp(((const char *)GBAROM) + LOADERSTROFFSET, LOADERSTR, strlen(LOADERSTR)) == 0) { //Look for second magic string, if found its a sc.nds or nds.gba
+		if(gbaOpen && strncmp(((const char *)GBAROM) + LOADERSTROFFSET, LOADERSTR, strlen(LOADERSTR)) == 0) { //Look for second magic string, if found its a sc.nds or nds.gba
 			// printf("sc/gba\n");
 			fntOffset = ((u32) * (u32 *)(((const char *)GBAROM) + FNTOFFSET + LOADEROFFSET)) + LOADEROFFSET;
 			fatOffset = ((u32) * (u32 *)(((const char *)GBAROM) + FATOFFSET + LOADEROFFSET)) + LOADEROFFSET;
