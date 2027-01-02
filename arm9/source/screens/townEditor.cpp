@@ -26,9 +26,11 @@
 
 #include "acresEditor.hpp"
 #include "itemFinder.hpp"
+#include "msg.hpp"
 #include "stringUtils.hpp"
 #include "townEditor.hpp"
 #include "townMapEditor.hpp"
+#include "townViewer.hpp"
 
 extern bool touching(touchPosition touch, Structs::ButtonPos button);
 
@@ -42,18 +44,19 @@ void TownEditor::Draw(void) const {
 	printTextCentered(Lang::get("TOWN_NAME") + ": " + StringUtils::UTF16toUTF8(this->town->name()), 0, 28, true, true);
 
 	Gui::DrawBottom(true);
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 5; i++) {
 		drawRectangle(townButtons[i].x, townButtons[i].y, townButtons[i].w, townButtons[i].h, GRAY, false, true);
 	}
 
-	printTextCentered(Lang::get("ACRES_EDITOR"), 0, 32, false, true);
-	printTextCentered(Lang::get("TOWN_MAP_EDITOR"), 0, 69, false, true);
-	printTextCentered(Lang::get("ITEM_FINDER"), 0, 106, false, true);
-	printTextCentered(Lang::get("FRUIT_CALCULATOR"), 0, 143, false, true);
+	printTextCentered(Lang::get("ACRES_EDITOR"), 0, 30, false, true);
+	printTextCentered(Lang::get("TOWN_MAP_EDITOR"), 0, 59, false, true);
+	printTextCentered(Lang::get("ITEM_FINDER"), 0, 88, false, true);
+	printTextCentered(Lang::get("FRUIT_CALCULATOR"), 0, 117, false, true);
+	printTextCentered(Lang::get("TOWN_VIEWER"), 0, 146, false, true);
 }
 
 void TownEditor::Logic(u16 hDown, touchPosition touch) {
-	if (updatePointer) Gui::pointerUpdate(townButtons[this->selection].x+60, townButtons[this->selection].y+12);
+	if (updatePointer) Gui::pointerUpdate(townButtons[this->selection].x+60, townButtons[this->selection].y+8);
 
 	if (hDown & KEY_B) {
 		setSpriteVisibility(Gui::saveID, false, true);
@@ -64,7 +67,7 @@ void TownEditor::Logic(u16 hDown, touchPosition touch) {
 	}
 
 	if (hDown & KEY_DOWN) {
-		if (this->selection < 3) {
+		if (this->selection < 4) {
 			this->selection++;
 			updatePointer = true;
 		}
@@ -105,6 +108,27 @@ void TownEditor::Logic(u16 hDown, touchPosition touch) {
 				Gui::showPointer(false);
 				updateOam();
 				break;
+
+			case 4: {
+				Gui::showPointer(false);
+				updateOam();
+				Msg::DisplayMsg(Lang::get("LOADING"));
+
+				auto viewer = std::make_unique<TownViewer>(this->town);
+				const TownViewer::Result result = viewer->load();
+				if (result == TownViewer::Result::Ok) {
+					TownViewer &screen = *viewer;
+					Gui::setScreen(std::move(viewer));
+					Gui::DrawScreen();
+					screen.show();
+
+				} else {
+					viewer.reset();
+					Msg::DisplayWaitMsg(Lang::get(result == TownViewer::Result::NoDump ? "VIEWER_NO_DUMP" : "VIEWER_BAD_DUMP"));
+					Gui::showPointer(true);
+				}
+				break;
+			}
 		}
 	}
 }

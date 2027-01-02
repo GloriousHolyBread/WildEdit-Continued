@@ -46,10 +46,11 @@ private:
 	FruitCalculator::Settings fruitSettings;
 
 	const std::vector<Structs::ButtonPos> townButtons = {
-		{ 80, 22, 88, 32 },
-		{ 80, 59, 88, 32 },
-		{ 80, 96, 88, 32 },
-		{ 80, 133, 88, 32 }
+		{ 80, 24, 88, 24 },
+		{ 80, 53, 88, 24 },
+		{ 80, 82, 88, 24 },
+		{ 80, 111, 88, 24 },
+		{ 80, 140, 88, 24 }
 	};
 };
 
