@@ -31,6 +31,8 @@
 #include "screenCommon.hpp"
 #include "structs.hpp"
 #include "Town.hpp"
+#include <map>
+#include <string>
 #include <vector>
 
 /* Counts the items of the town and shows where they are. */
@@ -40,18 +42,27 @@ public:
 	void Logic(u16 hDown, touchPosition touch) override;
 	ItemFinder(std::unique_ptr<Town> &refTown, FruitCalculator::Settings &fruitSettings);
 private:
-	enum Page { Main, Fruits, PageAmount };
-	static constexpr int MaxGroups = 8, CalculatorRow = FruitTrees::FruitAmount;
+	enum Page { Main, Fruits, Trees, Ground, PageAmount };
+	static constexpr int VisibleRows = 8;
+
+	/* One row of a list. */
+	struct Group {
+		std::string name;
+		u16 color;
+		bool kept; // Stays on the map without being selected.
+		int found = 0;
+	};
 
 	std::unique_ptr<Town> &town;
 	FruitCalculator::Settings &fruitSettings;
 	u16 ids[4096];
 	s8 group[PageAmount][4096]; // The group of each tile, -1 if it has none.
-	int found[PageAmount][MaxGroups];
+	std::vector<Group> groups[PageAmount];
+	std::map<u16, int> kinds; // The Ground group of each dropped item's ID.
 
 	int page = Main;
-	int selection[PageAmount] = { 0, 0 };
-	bool kept[PageAmount][MaxGroups] = { { false }, { true, true, true, true, true, true } }; // Stays on the map without being selected.
+	int selection[PageAmount] = { 0 };
+	int scroll[PageAmount] = { 0 }; // First visible row.
 
 	/* Stepping through the found tiles. */
 	bool locating = false;
@@ -62,11 +73,17 @@ private:
 	bool childOpen = false; // Another screen was opened from here.
 
 	int selected() const { return this->selection[this->page]; }
-	int groupAmount() const { return this->page == Main ? 8 : (int)FruitTrees::FruitAmount; }
-	int rowAmount() const { return this->page == Main ? 8 : CalculatorRow + 1; }
-	bool visible(int g) const { return g == this->selected() || (!this->locating && this->kept[this->page][g]); }
-	Structs::ButtonPos rowPos(int row) const { return { 8, 22 + row * 18, 240, 17 }; }
+	int groupAmount() const { return this->groups[this->page].size(); }
+	int rowAmount() const { return this->groupAmount() + (this->page == Main ? 0 : 1); } // The other pages have the calculator or "All" at the end.
+	bool allSelected() const { return (this->page == Trees || this->page == Ground) && this->selected() == this->groupAmount(); }
+	bool matches(int g) const { return g != -1 && (g == this->selected() || this->allSelected()); }
+	bool visible(int g) const { return this->matches(g) || (!this->locating && g != -1 && this->groups[this->page][g].kept); }
+	Structs::ButtonPos rowPos(int row) const { return { 8, 22 + (row - this->scroll[this->page]) * 18, 240, 17 }; }
 
+	std::string rowName(int row) const;
+	int pageTotal() const;
+	int kindOf(u16 id);
+	void scrollToSelected();
 	void scan();
 	void findSpots();
 	void returned();

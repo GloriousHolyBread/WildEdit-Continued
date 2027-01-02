@@ -32,6 +32,7 @@
 #include "townMapEditor.hpp"
 #include <algorithm>
 #include <cstdio>
+#include <set>
 
 extern bool touching(touchPosition touch, Structs::ButtonPos button);
 
@@ -42,15 +43,25 @@ extern bool touching(touchPosition touch, Structs::ButtonPos button);
 
 enum MainGroup { FruitTree, OtherTree, Flowers, DryFlowers, Weeds, Rocks, Buried, Dropped };
 
-static const char *const names[2][8] = {
-	{ "FIND_FRUIT_TREES", "FIND_OTHER_TREES", "FIND_FLOWERS", "FIND_DRY_FLOWERS", "FIND_WEEDS", "FIND_ROCKS", "FIND_BURIED", "FIND_DROPPED" },
-	{ "FRUIT_APPLE", "FRUIT_ORANGE", "FRUIT_PEAR", "FRUIT_PEACH", "FRUIT_CHERRY", "FRUIT_COCONUT", "FIND_CALCULATOR", "" }
+enum TreeGroup { NormalTree, CedarTree, MoneyTree, NormalStump, CedarStump, OtherStump };
+
+/* The row of the main page each page is opened from. */
+static constexpr int parentRow[] = { -1, FruitTree, OtherTree, Dropped };
+
+/* Dropped items have more types than colors, but only a few of them are in a town. */
+static constexpr u16 kindColors[] = {
+	COLOR(8, 28, 31), COLOR(31, 28, 6), COLOR(31, 16, 28), COLOR(20, 31, 4), COLOR(31, 17, 2), COLOR(22, 11, 31),
+	COLOR(31, 6, 6), COLOR(4, 26, 16), COLOR(10, 14, 31), COLOR(22, 24, 26), COLOR(27, 4, 24), COLOR(27, 14, 5)
 };
 
-static const u16 colors[2][8] = {
-	{ COLOR(31, 6, 6), COLOR(27, 14, 5), COLOR(31, 16, 28), COLOR(31, 28, 6), COLOR(20, 31, 4), COLOR(22, 24, 26), COLOR(22, 11, 31), COLOR(8, 28, 31) },
-	{ COLOR(31, 5, 5), COLOR(31, 17, 2), COLOR(20, 31, 6), COLOR(31, 20, 23), COLOR(27, 4, 24), COLOR(26, 19, 11), 0, 0 }
-};
+/* The page that opens from a row of the main page, 0 if there is none. */
+static int pageOf(int row) {
+	for (int page = 1; page < (int)(sizeof(parentRow) / sizeof(parentRow[0])); page++) {
+		if (parentRow[page] == row) return page;
+	}
+
+	return 0;
+}
 
 static int mainGroup(const Item &item, bool buried) {
 	const ItemType type = item.itemtype();
@@ -58,8 +69,8 @@ static int mainGroup(const Item &item, bool buried) {
 	if (type == ItemType::Empty) return -1;
 	if (buried || (id >= 0xD4 && id <= 0xE2) || id == 0xA6 || id == 0xFE) return Buried; // Planted turnips and fake buried spots have own IDs.
 	if (FruitTrees::fruitOf(id) != -1) return FruitTree;
-	if (id == 0xFF) return OtherTree; // Special stump.
-	if (id >= 0x154A && id <= 0x155D) return Dropped; // Spoiled turnips and lost items have no type.
+	if (id >= 0xFF && id <= 0x102) return OtherTree; // Special stumps.
+	if (id >= 0x1000 && id < 0x5000) return Dropped; // Some of them have no type, like garbage and spoiled turnips.
 
 	switch(type) {
 		case ItemType::Tree:
@@ -90,6 +101,17 @@ static int mainGroup(const Item &item, bool buried) {
 	}
 }
 
+/* Only for trees which don't grow fruit. */
+static int treeGroup(u16 id) {
+	if ((id >= 0x5C && id <= 0x61) || (id >= 0x6A && id <= 0x6D)) return CedarTree;
+	if (id >= 0x57 && id <= 0x5B) return MoneyTree;
+	if (id >= 0x2B && id <= 0x2E) return NormalStump;
+	if (id >= 0x62 && id <= 0x65) return CedarStump;
+	if (id >= 0xC7) return OtherStump; // Palm stumps, dead palm saplings and special stumps.
+
+	return NormalTree;
+}
+
 /* Items are stored acre by acre, get the position in the whole town. */
 static int townX(int tile) { return (tile / 256 % 4) * 16 + tile % 16; }
 static int townY(int tile) { return (tile / 1024) * 16 + tile / 16 % 16; }
@@ -98,23 +120,85 @@ static int townY(int tile) { return (tile / 1024) * 16 + tile / 16 % 16; }
 static int townAcre(int acre) { return 7 + (acre / 4) * 6 + acre % 4; }
 
 ItemFinder::ItemFinder(std::unique_ptr<Town> &refTown, FruitCalculator::Settings &fruitSettings) : town(refTown), fruitSettings(fruitSettings) {
+	this->groups[Main] = {
+		{ Lang::get("FIND_FRUIT_TREES"), COLOR(31, 6, 6), false }, { Lang::get("FIND_OTHER_TREES"), COLOR(27, 14, 5), false },
+		{ Lang::get("FIND_FLOWERS"), COLOR(31, 16, 28), false }, { Lang::get("FIND_DRY_FLOWERS"), COLOR(31, 28, 6), false },
+		{ Lang::get("FIND_WEEDS"), COLOR(20, 31, 4), false }, { Lang::get("FIND_ROCKS"), COLOR(22, 24, 26), false },
+		{ Lang::get("FIND_BURIED"), COLOR(22, 11, 31), false }, { Lang::get("FIND_DROPPED"), COLOR(8, 28, 31), false }
+	};
+
+	this->groups[Fruits] = {
+		{ Lang::get("FRUIT_APPLE"), COLOR(31, 5, 5), true }, { Lang::get("FRUIT_ORANGE"), COLOR(31, 17, 2), true },
+		{ Lang::get("FRUIT_PEAR"), COLOR(20, 31, 6), true }, { Lang::get("FRUIT_PEACH"), COLOR(31, 20, 23), true },
+		{ Lang::get("FRUIT_CHERRY"), COLOR(27, 4, 24), true }, { Lang::get("FRUIT_COCONUT"), COLOR(26, 19, 11), true }
+	};
+
+	this->groups[Trees] = {
+		{ Lang::get("FIND_NORMAL_TREES"), COLOR(27, 14, 5), true }, { Lang::get("FIND_CEDAR_TREES"), COLOR(4, 28, 20), true },
+		{ Lang::get("FIND_MONEY_TREES"), COLOR(31, 28, 6), true }, { Lang::get("FIND_NORMAL_STUMPS"), COLOR(31, 22, 15), true },
+		{ Lang::get("FIND_CEDAR_STUMPS"), COLOR(18, 30, 29), true }, { Lang::get("FIND_OTHER"), COLOR(22, 11, 31), true }
+	};
+
 	this->scan();
+}
+
+/* Get the group of a dropped item, one is added for every type that is found. */
+int ItemFinder::kindOf(u16 id) {
+	const auto known = this->kinds.find(id);
+	if (known != this->kinds.end()) return known->second;
+
+	const std::string name = ItemUtils::getCategory(id);
+	std::vector<Group> &ground = this->groups[Ground];
+	int kind = 0;
+	while (kind < (int)ground.size() && ground[kind].name != name) kind++;
+
+	if (kind == (int)ground.size()) ground.push_back({ name, kindColors[kind % (sizeof(kindColors) / sizeof(kindColors[0]))], true });
+	return this->kinds[id] = kind;
 }
 
 /* Sort all items of the town into the groups. */
 void ItemFinder::scan() {
-	for (int p = 0; p < PageAmount; p++) std::fill_n(this->found[p], MaxGroups, 0);
+	std::set<u16> dropped; // Sorted, so the types are always in the same order.
 
 	for (int i = 0; i < 4096; i++) {
 		const std::unique_ptr<Item> item = this->town->item(i);
-		this->ids[i] = item->id();
-		this->group[Main][i] = mainGroup(*item, this->town->itemBuried(i));
-		this->group[Fruits][i] = FruitTrees::fruitOf(this->ids[i]);
+		const u16 id = this->ids[i] = item->id();
+		const int main = mainGroup(*item, this->town->itemBuried(i));
 
-		for (int p = 0; p < PageAmount; p++) {
-			if (this->group[p][i] != -1) this->found[p][this->group[p][i]]++;
+		this->group[Main][i] = main;
+		this->group[Fruits][i] = FruitTrees::fruitOf(id);
+		this->group[Trees][i] = main == OtherTree ? treeGroup(id) : -1;
+		if (main == Dropped) dropped.insert(id);
+	}
+
+	for (u16 id : dropped) this->kindOf(id);
+	for (int i = 0; i < 4096; i++) this->group[Ground][i] = this->group[Main][i] == Dropped ? this->kindOf(this->ids[i]) : -1;
+
+	for (int p = 0; p < PageAmount; p++) {
+		for (Group &g : this->groups[p]) g.found = 0;
+
+		for (int i = 0; i < 4096; i++) {
+			if (this->group[p][i] != -1) this->groups[p][this->group[p][i]].found++;
 		}
 	}
+}
+
+std::string ItemFinder::rowName(int row) const {
+	if (row < this->groupAmount()) return this->groups[this->page][row].name;
+	return Lang::get(this->page == Fruits ? "FIND_CALCULATOR" : "FIND_ALL");
+}
+
+/* How many items all groups of the page have together. */
+int ItemFinder::pageTotal() const {
+	int total = 0;
+	for (const Group &g : this->groups[this->page]) total += g.found;
+
+	return total;
+}
+
+void ItemFinder::scrollToSelected() {
+	int &scroll = this->scroll[this->page];
+	scroll = std::min(std::max(scroll, this->selected() - VisibleRows + 1), this->selected());
 }
 
 /* Get all tiles of the selected group. */
@@ -122,7 +206,7 @@ void ItemFinder::findSpots() {
 	this->spots.clear();
 
 	for (int i = 0; i < 4096; i++) {
-		if (this->group[this->page][i] == this->selected()) this->spots.push_back(i);
+		if (this->matches(this->group[this->page][i])) this->spots.push_back(i);
 	}
 }
 
@@ -130,9 +214,10 @@ void ItemFinder::findSpots() {
 void ItemFinder::setColors(bool flash) const {
 	u16 *topColors = palettePointer(true), *bottomColors = palettePointer(false);
 
-	for (int i = 0; i < MaxGroups; i++) {
-		bottomColors[MARK_COLOR + i] = colors[this->page][i];
-		topColors[MARK_COLOR + i] = (flash && !this->locating && i == this->selected()) ? COLOR(31, 31, 31) : colors[this->page][i];
+	for (int i = 0; i < this->groupAmount(); i++) {
+		const u16 color = this->groups[this->page][i].color;
+		bottomColors[MARK_COLOR + i] = color;
+		topColors[MARK_COLOR + i] = (flash && !this->locating && this->matches(i)) ? COLOR(31, 31, 31) : color;
 	}
 }
 
@@ -152,7 +237,7 @@ void ItemFinder::DrawMarks(void) const {
 
 	for (int i = 0; i < 4096; i++) {
 		const int g = this->group[this->page][i];
-		if (g == -1 || !this->visible(g)) continue;
+		if (!this->visible(g)) continue;
 
 		/* drawRectangle can't be used here, it only works at even positions. */
 		for (int y = 0; y < TILE; y++) toncset(screen + (townY(i) * TILE + y) * 256 + townX(i) * TILE, MARK_COLOR + g, TILE);
@@ -180,40 +265,51 @@ void ItemFinder::DrawPanel(void) const {
 
 	if (this->locating) {
 		const int tile = this->spots[this->spot];
-		line(Lang::get(names[this->page][this->selected()]), std::to_string(this->spot + 1) + " / " + std::to_string(this->spots.size()));
+		line(this->rowName(this->selected()), std::to_string(this->spot + 1) + " / " + std::to_string(this->spots.size()));
 		line(Lang::get("FIND_ACRE"), std::to_string(tile / 256 % 4 + 1) + " | " + std::to_string(tile / 1024 + 1));
 		line(Lang::get("FIND_TILE"), std::to_string(tile % 16 + 1) + " | " + std::to_string(tile / 16 % 16 + 1));
 		return;
 	}
 
-	if (this->selected() < this->groupAmount()) line(Lang::get(names[this->page][this->selected()]), std::to_string(this->found[this->page][this->selected()]));
-	if (this->page == Fruits) line(Lang::get("FIND_ALL_TREES"), std::to_string(this->found[Main][FruitTree]));
+	if (this->selected() < this->groupAmount()) line(this->rowName(this->selected()), std::to_string(this->groups[this->page][this->selected()].found));
+	if (this->page != Main) line(Lang::get(this->page == Fruits ? "FIND_ALL_TREES" : "FIND_ALL"), std::to_string(this->pageTotal()));
 }
 
 void ItemFinder::DrawList(void) const {
-	printTextCentered(Lang::get(this->page == Main ? "ITEM_FINDER" : "FIND_FRUIT_TREES"), 0, 2, false, true);
+	const int first = this->scroll[this->page], rows = this->rowAmount();
+	printTextCentered(this->page == Main ? Lang::get("ITEM_FINDER") : this->groups[Main][parentRow[this->page]].name, 0, 2, false, true);
 
-	for (int i = 0; i < this->rowAmount(); i++) {
+	for (int i = first; i < std::min(first + VisibleRows, rows); i++) {
 		const Structs::ButtonPos pos = this->rowPos(i);
 		drawRectangle(pos.x, pos.y, pos.w, pos.h, DARK_GRAY, false, true);
-		printText(Lang::get(names[this->page][i]), pos.x + 26, pos.y + 1, false, true);
+		printTextMaxW(this->rowName(i), 156, 1, pos.x + 26, pos.y + 1, false, true);
 
 		if (i < this->groupAmount()) {
 			/* The box is also the legend of the map. */
 			drawOutline(pos.x + 6, pos.y + 3, 12, 12, WHITE, false, true);
-			if (this->kept[this->page][i]) drawRectangle(pos.x + 8, pos.y + 5, 8, 8, MARK_COLOR + i, false, true);
+			if (this->groups[this->page][i].kept) drawRectangle(pos.x + 8, pos.y + 5, 8, 8, MARK_COLOR + i, false, true);
 			else drawRectangle(pos.x + 10, pos.y + 7, 4, 4, MARK_COLOR + i, false, true);
 
-			printText(std::to_string(this->found[this->page][i]), pos.x + 190, pos.y + 1, false, true);
+			printText(std::to_string(this->groups[this->page][i].found), pos.x + 190, pos.y + 1, false, true);
+
+		} else if (this->page != Fruits) {
+			printText(std::to_string(this->pageTotal()), pos.x + 190, pos.y + 1, false, true);
 		}
 
 		/* These rows open another list or screen. */
-		if (i == (this->page == Main ? (int)FruitTree : CalculatorRow)) printText(">", pos.x + 226, pos.y + 1, false, true);
+		if (this->page == Main ? pageOf(i) != 0 : (this->page == Fruits && i == this->groupAmount())) printText(">", pos.x + 226, pos.y + 1, false, true);
 
 		if (i == this->selected()) {
 			drawOutline(pos.x, pos.y, pos.w, pos.h, RED, false, true);
 			drawOutline(pos.x + 1, pos.y + 1, pos.w - 2, pos.h - 2, RED, false, true);
 		}
+	}
+
+	/* Scrollbar. */
+	if (rows > VisibleRows) {
+		const int height = VisibleRows * 18;
+		drawRectangle(250, 22, 4, height, DARKERER_GRAY, false, true);
+		drawRectangle(250, 22 + first * height / rows, 4, VisibleRows * height / rows, LIGHT_GRAY, false, true);
 	}
 
 	printTextCenteredMaxW(Lang::get(this->page == Main ? "FIND_CONTROLS" : "FIND_FRUIT_CONTROLS"), 224, 1, -12, 174, false, true);
@@ -230,9 +326,9 @@ void ItemFinder::DrawSpot(void) const {
 
 	for (int i = 0; i < 256; i++) {
 		const int x = 10 + i % 16 * 10, y = 10 + i / 16 * 10, index = tile / 256 * 256 + i;
-		const bool match = this->group[this->page][index] == this->selected();
+		const int g = this->group[this->page][index];
 
-		drawRectangle(x, y, 10, 10, match ? MARK_COLOR + this->selected() : ItemManager::getColor(this->town->item(index)->itemtype()), false, true);
+		drawRectangle(x, y, 10, 10, this->matches(g) ? MARK_COLOR + g : ItemManager::getColor(this->town->item(index)->itemtype()), false, true);
 		drawOutline(x, y, 10, 10, BLACK, false, true);
 	}
 
@@ -309,6 +405,7 @@ void ItemFinder::Draw(void) const {
 /* Only redraws the marks and texts, the map below them stays. */
 void ItemFinder::update() {
 	this->frame = 0;
+	this->scrollToSelected();
 
 	drawSmooth([this] {
 		this->setColors(false);
@@ -378,7 +475,7 @@ void ItemFinder::ListLogic(u16 hDown, touchPosition touch) {
 	const int row = this->selected();
 
 	if (hDown & KEY_B) {
-		if (this->page == Fruits) {
+		if (this->page != Main) {
 			this->page = Main;
 			this->update();
 			return;
@@ -392,15 +489,21 @@ void ItemFinder::ListLogic(u16 hDown, touchPosition touch) {
 	}
 
 	if (hDown & KEY_A) {
-		if (this->page == Main && row == FruitTree) {
-			this->page = Fruits;
+		if (this->page == Main && pageOf(row) != 0) {
+			if (pageOf(row) == Ground && this->groups[Ground].empty()) return; // Nothing to list.
+
+			this->page = pageOf(row);
 			this->update();
+			return;
+		}
 
-		} else if (this->page == Fruits && row == CalculatorRow) {
+		if (this->page == Fruits && row == this->groupAmount()) {
 			this->openCalculator();
+			return;
+		}
 
-		} else if (this->found[this->page][row] > 0) {
-			this->findSpots();
+		this->findSpots();
+		if (!this->spots.empty()) {
 			this->spot = 0;
 			this->locating = true;
 			drawSmooth([this] {
@@ -415,17 +518,19 @@ void ItemFinder::ListLogic(u16 hDown, touchPosition touch) {
 
 	/* Keep the group on the map or not. */
 	if ((hDown & KEY_X) && row < this->groupAmount()) {
-		this->kept[this->page][row] = !this->kept[this->page][row];
+		this->groups[this->page][row].kept = !this->groups[this->page][row].kept;
 		this->update();
 		return;
 	}
 
 	/* Touching a row selects it, touching it again keeps it on the map. */
 	if (hDown & KEY_TOUCH) {
-		for (int i = 0; i < this->rowAmount(); i++) {
+		const int first = this->scroll[this->page];
+
+		for (int i = first; i < std::min(first + VisibleRows, this->rowAmount()); i++) {
 			if (!touching(touch, this->rowPos(i))) continue;
 
-			if (i == row && i < this->groupAmount()) this->kept[this->page][i] = !this->kept[this->page][i];
+			if (i == row && i < this->groupAmount()) this->groups[this->page][i].kept = !this->groups[this->page][i].kept;
 			this->selection[this->page] = i;
 			this->update();
 			return;
