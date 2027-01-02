@@ -6,8 +6,8 @@ $(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>dev
 endif
 
 # Tag if there is one, otherwise the commit hash; "-dirty" means uncommitted changes.
-# Followed by the build date and time (MMDD-HHMM), so every build can be told apart.
-GIT_VER := $(shell git describe --tags --always --dirty).$(shell date +%m%d-%H%M)
+# Followed by the build date and time (MMDD-HHMM.YYYY), so every build can be told apart.
+GIT_VER := $(shell git describe --tags --always --dirty).$(shell date +%m%d-%H%M.%Y)
 
 include $(DEVKITARM)/ds_rules
 
